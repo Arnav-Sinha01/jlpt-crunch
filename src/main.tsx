@@ -32,6 +32,8 @@ import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
 registerSW({ immediate: true });
+// keep progress safe from automatic cleanup when the disk runs low (Chrome grants this silently once the app is installed)
+navigator.storage?.persisted?.().then((p) => (p ? true : navigator.storage.persist?.())).catch(() => {});
 installTracking();
 startSync();
 
