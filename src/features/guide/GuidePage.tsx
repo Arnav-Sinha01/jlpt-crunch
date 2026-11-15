@@ -130,7 +130,7 @@ const MAP: [string, [string, string, string][]][] = [
     ['/mistakes', 'Mistake notebook', 'every wrong answer and the traps you fall for'],
     ['/notes', 'Sticky notes', 'your own notes, pinned ones on Today'],
     ['/stats', 'Stats', 'retention, time and forecasts'],
-    ['/settings', 'Settings', 'exam date, furigana, sync between devices, Anki audio'],
+    ['/settings', 'Settings', 'exam date, daily time, furigana, voice, sync between devices'],
   ]],
 ];
 
