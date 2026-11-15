@@ -7,6 +7,7 @@ import { daysBetween, dayKey } from '../lib/dates';
 import { useSettings } from '../lib/settings';
 import { NoteQuickAdd } from './NoteQuickAdd';
 import { SearchPalette } from './SearchPalette';
+import { SyncBadge } from '../features/settings/SyncCard';
 import { cx } from './ui';
 
 const NAV: { to: string; label: string; icon: string; mobile?: boolean }[] = [
@@ -77,6 +78,7 @@ export function Layout() {
         <div className="mt-auto flex flex-col gap-1 pt-3">
           <button onClick={() => setSearch(true)} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-ink">Search <span className="font-mono text-xs">Ctrl K</span></button>
           <button onClick={() => setNote(true)} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-ink">Sticky note <span className="font-mono text-xs">N</span></button>
+          <SyncBadge />
         </div>
       </nav>
       <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-8 md:pb-10 md:pt-6">
@@ -94,6 +96,7 @@ export function Layout() {
               {NAV.filter((n) => !n.mobile).map((n) => <NavItem key={n.to} {...n} />)}
               <button onClick={() => { setMore(false); setSearch(true); }} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted"><span className="w-5 text-center">🔍</span>Search</button>
               <button onClick={() => { setMore(false); setNote(true); }} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted"><span className="w-5 text-center">📝</span>New note</button>
+              <SyncBadge className="col-span-full" />
             </div>
           </div>
         </div>

@@ -27,7 +27,12 @@ import { MistakesPage, PairDrill } from './features/mistakes/MistakesPage';
 import { AnatomyHome, AnatomyLessonPage } from './features/anatomy/AnatomyPages';
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
+import { installTracking } from './sync/track';
+import { startSync } from './sync/engine';
+
 registerSW({ immediate: true });
+installTracking();
+startSync();
 
 const router = createBrowserRouter([
   {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { db } from '../db/db';
 import { dayKey } from './dates';
+import { deviceId } from '../sync/engine';
 
 /**
  * Counts study time only while the app is visible and the user interacted in the last 90s.
@@ -22,7 +23,12 @@ export function useActivityTimer() {
       const day = dayKey();
       await db.transaction('rw', db.daily, async () => {
         const row = (await db.daily.get(day)) ?? { day, activeSec: 0 };
-        row.activeSec += add;
+        // per-device seconds, so time studied on the PC and the phone adds up after sync
+        const by = { ...(row.by ?? (row.activeSec ? { _: row.activeSec } : {})) };
+        const dev = deviceId();
+        by[dev] = (by[dev] ?? 0) + add;
+        row.by = by;
+        row.activeSec = Object.values(by).reduce((a, b) => a + b, 0);
         await db.daily.put(row);
       });
     };

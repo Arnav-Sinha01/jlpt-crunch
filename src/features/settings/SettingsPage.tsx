@@ -4,6 +4,8 @@ import { useSettings, type Settings } from '../../lib/settings';
 import { japaneseVoices, speak } from '../../lang/tts';
 import { dayKey } from '../../lib/dates';
 import { Button, Card, PageTitle, Segmented } from '../../components/ui';
+import { quietly } from '../../sync/track';
+import { SyncCard } from './SyncCard';
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -20,6 +22,7 @@ export function SettingsPage() {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => { const t = setTimeout(() => setVoices(japaneseVoices()), 300); void navigator.storage?.persisted?.().then(setPersisted); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (location.hash === '#sync') document.getElementById('sync')?.scrollIntoView({ block: 'start' }); }, []);
   const inp = (k: keyof Settings, type: 'date' | 'number') => (
     <input type={type} value={String(s[k])} onChange={(e) => set(k, (type === 'number' ? Number(e.target.value) : e.target.value) as never)} className="rounded-lg border border-line bg-panel2 px-2 py-1.5 text-sm" />
   );
@@ -33,12 +36,13 @@ export function SettingsPage() {
   };
   const doImport = (f: File | undefined) => {
     if (!f) return;
-    if (!confirm('Importing REPLACES all progress on this device with the backup. Continue?')) return;
-    void f.text().then(importAll).then(() => { setMsg('Imported. Reloading…'); setTimeout(() => location.reload(), 600); }).catch((e) => setMsg(String(e)));
+    if (!confirm('Importing REPLACES all progress on this device with the backup. If sync is on, anything newer on your other devices is merged back in afterwards. Continue?')) return;
+    void f.text().then((t) => quietly(() => importAll(t))).then(() => { setMsg('Imported. Reloading…'); setTimeout(() => location.reload(), 600); }).catch((e) => setMsg(String(e)));
   };
   return (
     <div className="space-y-4">
       <PageTitle>Settings</PageTitle>
+      <SyncCard />
       <Card title="Exam plan">
         <Row label="Exam date" hint="JLPT is held on the first Sunday of July and December.">{inp('examDate', 'date')}</Row>
         <Row label="Last day for new items" hint="After this, the plan switches to consolidation: mocks, weak spots, reviews only.">{inp('newCutoff', 'date')}</Row>
@@ -78,13 +82,13 @@ export function SettingsPage() {
         <Row label="Protect data from browser cleanup" hint={persisted ? 'Persistent storage granted ✓' : 'Ask the browser not to evict your progress (strongly recommended on phones).'}>
           <Button size="sm" disabled={!!persisted} onClick={() => navigator.storage?.persist?.().then(setPersisted)}>{persisted ? 'Granted' : 'Request'}</Button>
         </Row>
-        <Row label="Backup / move to another device" hint="Export on one device, import on the other. Your progress lives only in this browser, so back up regularly.">
+        <Row label="Backup file" hint="A JSON copy of everything on this device. Sync (above) keeps devices in step automatically; a backup file is an extra safety net.">
           <div className="flex gap-2">
             <Button size="sm" variant="primary" onClick={doExport}>Export</Button>
             <label className="inline-flex cursor-pointer items-center rounded-lg border border-line bg-panel2 px-2.5 py-1 text-sm">Import<input type="file" accept="application/json" className="hidden" onChange={(e) => doImport(e.target.files?.[0])} /></label>
           </div>
         </Row>
-        <Row label="Reset all progress" hint="Deletes cards, reviews, sweep results and notes on this device.">
+        <Row label="Reset all progress" hint="Deletes cards, reviews, sweep results and notes on this device. If sync is on, they come back from the cloud copy: disconnect first to start fresh here only.">
           <Button size="sm" variant="danger" onClick={async () => { if (confirm('Delete ALL progress and notes on this device? Export a backup first!') && confirm('Really delete everything?')) { await db.delete(); location.reload(); } }}>Reset</Button>
         </Row>
         {msg && <p className="pt-2 text-sm text-accent">{msg}</p>}
@@ -93,7 +97,7 @@ export function SettingsPage() {
         <p className="text-xs leading-relaxed text-muted">
           JLPT word lists: Jonathan Waller (tanos.co.uk, CC BY) via open-anki-jlpt-decks (MIT). Kanji data: KANJIDIC2 (EDRDG, CC BY-SA 4.0) via kanji-data (MIT) and jmdict-simplified.
           Dictionary: JMdict (EDRDG licence). Stroke order: KanjiVG © Ulrich Apel (CC BY-SA 3.0). Example sentences: Tatoeba (CC BY 2.0 FR). Pitch accent: Kanjium (CC BY-SA 4.0).
-          Tokenisation: kuromoji (Apache 2.0) with IPADIC. Mnemonics, lessons and guides are original to this app.
+          Tokenisation: kuromoji (Apache 2.0) with IPADIC. QR codes: qrcode-generator by Kazuhiko Arase (MIT). Mnemonics, lessons and guides are original to this app.
         </p>
       </Card>
     </div>

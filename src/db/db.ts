@@ -61,7 +61,18 @@ export interface NoteRow {
 
 export interface DailyRow {
   day: string;
+  /** total across devices */
   activeSec: number;
+  /** seconds per device (sync adds them up) */
+  by?: Record<string, number>;
+}
+
+/** A deleted row, so the deletion reaches other devices instead of the row coming back. */
+export interface TombRow {
+  id: string; // `${table}|${sync key}`
+  t: string;
+  k: string;
+  ts: number;
 }
 
 export interface MistakeRow {
@@ -103,6 +114,7 @@ class JlptDB extends Dexie {
   mistakes!: Table<MistakeRow, number>;
   settings!: Table<SettingRow, string>;
   media!: Table<MediaRow, string>;
+  tombs!: Table<TombRow, string>;
 
   constructor() {
     super('jlpt-crunch');
@@ -116,6 +128,7 @@ class JlptDB extends Dexie {
       settings: 'key',
       media: 'key',
     });
+    this.version(2).stores({ tombs: 'id' });
   }
 }
 
