@@ -12,11 +12,15 @@ import type { KanjiEntry, Sentence, Token, VocabEntry } from '../data/types';
 import { alignFurigana, hasKanji, isKanjiChar, toHira } from '../lang/jp';
 import { conjugate, toConjugable, type Form } from '../lang/conjugate';
 
-export type MondaiKind = 'yomi' | 'hyouki' | 'bunmyaku';
-export const MONDAI_INFO: Record<MondaiKind, { jp: string; title: string; instr: string; en: string }> = {
+export type MondaiKind = 'yomi' | 'hyouki' | 'bunmyaku' | 'iikae' | 'youhou';
+/** hand-written question types (content/vocabq), not generated */
+export const AUTHORED: MondaiKind[] = ['iikae', 'youhou'];
+export const MONDAI_INFO: Record<MondaiKind, { jp: string; title: string; instr: string; en: string; instrWhole?: string; enWhole?: string }> = {
   yomi: { jp: '漢字読み', title: 'Kanji reading', instr: '＿＿＿のことばの読み方として最もよいものを、１・２・３・４から一つえらびなさい。', en: 'Choose the reading of the underlined word.' },
   hyouki: { jp: '表記', title: 'Orthography', instr: '＿＿＿のことばを漢字で書くとき、最もよいものを、１・２・３・４から一つえらびなさい。', en: 'Choose the kanji for the underlined word.' },
   bunmyaku: { jp: '文脈規定', title: 'Context', instr: '（　　）に入れるのに最もよいものを、１・２・３・４から一つえらびなさい。', en: 'Choose the word that fits the blank.' },
+  iikae: { jp: '言い換え類義', title: 'Paraphrase', instr: '＿＿＿に意味が最も近いものを、１・２・３・４から一つえらびなさい。', en: 'Choose the option closest in meaning to the underlined part.', instrWhole: '＿＿＿の文とだいたい同じ意味の文があります。１・２・３・４から最もよいものを一つえらんでください。', enWhole: 'Choose the sentence that means about the same as the underlined one.' },
+  youhou: { jp: '用法', title: 'Usage', instr: 'つぎのことばの使い方として最もよいものを、１・２・３・４から一つえらびなさい。', en: 'Choose the sentence that uses the word correctly.' },
 };
 
 export interface Opt {
@@ -26,10 +30,21 @@ export interface Opt {
   vocabId?: string;
   /** 表記: [kanji in the answer, kanji swapped in] */
   kanji?: [string, string];
+  /** hand-written options: tokens for furigana (言い換え) or [before, word, after] (用法) */
+  t?: Token[];
+  parts?: [Token[], Token[], Token[]];
 }
 export interface MondaiQ {
   kind: MondaiKind;
+  /** the level the question is for (the word's level, or the hand-written item's) */
+  l: number;
   v: VocabEntry;
+  /** hand-written item id; whole = the whole sentence is underlined; note = explanation */
+  aid?: string;
+  whole?: boolean;
+  note?: string;
+  /** 言い換え: tokens of the underlined part. 用法: tokens of the headword */
+  targetT?: Token[];
   /** sentence split around the target span */
   before: Token[];
   target: { surface: string; reading: string };
@@ -361,5 +376,5 @@ export function buildMondai(kind: MondaiKind, v: VocabEntry, d: MondaiData): Mon
     target = { surface: loc.surface, reading };
   }
   const shuffled = shuffle(options);
-  return { kind, v, before: loc.before, target, after: loc.after, sentence: found?.s, options: shuffled, answer: shuffled.findIndex((o) => o === options[0]) };
+  return { kind, l: v.l, v, before: loc.before, target, after: loc.after, sentence: found?.s, options: shuffled, answer: shuffled.findIndex((o) => o === options[0]) };
 }

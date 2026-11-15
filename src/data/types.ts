@@ -76,6 +76,22 @@ export type ABlock =
   | { k: 'parse'; parts: [string, string][]; en: string };
 export interface AnatomyLesson { id: string; n: number; title: string; jp: string; lv: Level; why: string; b: ABlock[]; q: GrammarQuiz[]; see?: string[] }
 
+/** 言い換え類義: underlined part + 4 options (first is correct), each with its English. */
+export interface IkItem {
+  /** v: list word id; w/wr: the word tested (also set when it isn't on the list) */
+  id: string; l: Level; v?: string; w: string; wr: string; whole: boolean;
+  before: Token[]; target: Token[]; after: Token[];
+  o: { text: string; t: Token[]; g: string; vid?: string }[];
+  x?: string;
+}
+/** 用法: 4 sentences using the word (first is correct); wrong ones carry the fix. */
+export interface YhItem {
+  id: string; l: Level; v?: string; w: string; wr: string; wt: Token[];
+  o: { text: string; before: Token[]; word: Token[]; after: Token[]; fix?: string }[];
+  x: string;
+}
+export interface VocabQData { iikae: IkItem[]; youhou: YhItem[] }
+
 export interface GrammarPoint {
   id: string; // "n5-wa-topic"
   l: Level;

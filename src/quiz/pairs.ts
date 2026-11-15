@@ -96,11 +96,13 @@ export function buildKanjiPairQ(pair: Pair, kanjiByChar: Map<string, KanjiEntry>
 
 // ---------------------------------------------------------------- trap profile
 
-export type Trap = 'voicing' | 'long' | 'sokuon' | 'youon' | 'n' | 'reading' | 'lookalike' | 'component' | 'samesound' | 'homophone' | 'context';
+export type Trap = 'voicing' | 'long' | 'sokuon' | 'youon' | 'n' | 'reading' | 'lookalike' | 'component' | 'samesound' | 'homophone' | 'context' | 'paraphrase' | 'usage';
 
 /** Which kind of trap a wrong 文字・語彙 option was, from its explanation. */
 export function trapOf(kind: string, why?: string): Trap | null {
   if (kind === 'mondai-bunmyaku') return 'context';
+  if (kind === 'mondai-iikae') return 'paraphrase';
+  if (kind === 'mondai-youhou') return 'usage';
   if (!why) return null;
   if (/^(voiced|plain where|ぱ-row)/.test(why)) return 'voicing';
   if (why.startsWith('long vowel')) return 'long';
@@ -126,5 +128,7 @@ export const TRAP_INFO: Record<Trap, { label: string; tip: string }> = {
   component: { label: 'Kanji that share a part', tip: 'The shared part often gives the sound. The other part usually gives the meaning: 氵 water, 扌 hand, 言 speech, 糸 thread, 木 tree.' },
   samesound: { label: 'Same-sound kanji', tip: 'Many kanji share a sound. Think about what the word means, then pick the kanji whose meaning fits.' },
   homophone: { label: 'Same-sound words', tip: 'Words like 会う/合う or 意志/意思 each go with their own kanji. Learn them as pairs with an example for each.' },
+  paraphrase: { label: 'Paraphrase (言い換え)', tip: 'Say the underlined part in your own easy Japanese before reading the options. Watch for near-misses: 好き is not 得意, あとで is not すぐに, and 中止 is not 延期.' },
+  usage: { label: 'Usage (用法)', tip: 'Ask of each sentence whether a native speaker would put the word there. Most wrong options swap in a look-alike (迷惑/迷う), a same-sound word (住む/済む) or the other half of a pair (集める/集まる). The note under each option names the word that belongs.' },
   context: { label: 'Wrong word in context', tip: 'Read the whole sentence and predict the word before looking at the options. Check what goes together: which verb takes which noun or particle.' },
 };

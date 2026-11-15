@@ -12,7 +12,7 @@ import { Badge, Button, Card, Empty, LinkButton, PageTitle, Progress, Segmented,
 import { Toks } from '../practice/VocabMondai';
 
 const KIND_LABEL: Record<string, string> = {
-  review: 'SRS review', conjugation: '活用 conjugation', 'mondai-yomi': '漢字読み', 'mondai-hyouki': '表記', 'mondai-bunmyaku': '文脈規定',
+  review: 'SRS review', conjugation: '活用 conjugation', 'mondai-yomi': '漢字読み', 'mondai-hyouki': '表記', 'mondai-bunmyaku': '文脈規定', 'mondai-iikae': '言い換え', 'mondai-youhou': '用法',
   'grammar-choice': '文法形式', 'grammar-order': '★ order', 'kana-speed': 'kana speed', 'pair-word': 'pair drill', 'pair-kanji': 'pair drill', anatomy: 'anatomy check',
 };
 const PAIR_STATS = 'pairStats';

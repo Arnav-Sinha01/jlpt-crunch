@@ -10,10 +10,11 @@
     "test": "vitest run",
     "fetch-data": "bash pipeline/fetch.sh",
     "build-data": "tsx pipeline/build-data.ts",
-    "build-grammar": "tsx pipeline/build-grammar.ts && tsx pipeline/build-anatomy.ts",
+    "build-grammar": "tsx pipeline/build-grammar.ts && tsx pipeline/build-anatomy.ts && tsx pipeline/build-vocabq.ts",
     "build-anatomy": "tsx pipeline/build-anatomy.ts",
-    "validate": "tsx pipeline/build-grammar.ts && tsx pipeline/build-anatomy.ts",
-    "icons": "tsx pipeline/make-icons.ts"
+    "validate": "tsx pipeline/build-grammar.ts && tsx pipeline/build-anatomy.ts && tsx pipeline/build-vocabq.ts",
+    "icons": "tsx pipeline/make-icons.ts",
+    "build-vocabq": "tsx pipeline/build-vocabq.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",

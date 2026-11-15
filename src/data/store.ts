@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AnatomyLesson, GrammarPoint, KanjiEntry, Sentence, VocabEntry } from './types';
+import type { AnatomyLesson, GrammarPoint, KanjiEntry, Sentence, VocabEntry, VocabQData } from './types';
 import { KANA, type KanaItem } from './kana';
 
 const base = import.meta.env.BASE_URL;
@@ -19,8 +19,10 @@ interface DataState {
   grammarById: Map<string, GrammarPoint>;
   grammarSentences?: Map<number, Sentence>;
   anatomy?: AnatomyLesson[];
+  vocabq?: VocabQData;
   load: () => Promise<void>;
   loadAnatomy: () => Promise<AnatomyLesson[]>;
+  loadVocabQ: () => Promise<VocabQData>;
   loadSentences: () => Promise<Map<number, Sentence>>;
   loadGrammarSentences: () => Promise<Map<number, Sentence>>;
 }
@@ -28,6 +30,7 @@ interface DataState {
 let sentencesPromise: Promise<Map<number, Sentence>> | undefined;
 let grammarSentPromise: Promise<Map<number, Sentence>> | undefined;
 let anatomyPromise: Promise<AnatomyLesson[]> | undefined;
+let vocabqPromise: Promise<VocabQData> | undefined;
 
 export const useData = create<DataState>((set, get) => ({
   ready: false,
@@ -90,6 +93,14 @@ export const useData = create<DataState>((set, get) => ({
     }
     return anatomyPromise;
   },
+  loadVocabQ() {
+    if (!vocabqPromise) {
+      vocabqPromise = fetch(dataUrl('vocabq.json'))
+        .then((r) => r.json() as Promise<VocabQData>)
+        .then((d) => { set({ vocabq: d }); return d; });
+    }
+    return vocabqPromise;
+  },
 }));
 
 // ---------------------------------------------------------------- unified study items
@@ -132,7 +143,11 @@ export function resolveItem(itemId: string): ResolvedItem | undefined {
 
 export const anatomyItemId = (id: string) => `a:${id}`;
 
+/** Mistake-notebook id for a word tested by a hand-written question but missing from the word lists. */
+export const extraWordId = (w: string, r: string) => `w:${w}|${r}`;
+
 export function itemLabel(itemId: string): string {
+  if (itemId.startsWith('w:')) { const [w, r] = itemId.slice(2).split('|'); return w === r ? w : `${w}（${r}）`; }
   if (itemId.startsWith('a:')) return `${useData.getState().anatomy?.find((l) => l.id === itemId.slice(2))?.title ?? itemId.slice(2)} (sentence anatomy)`;
   const r = resolveItem(itemId);
   if (!r) return itemId;
@@ -147,5 +162,6 @@ export function itemHref(itemId: string): string {
   if (itemId.startsWith('k:')) return `/kanji/${encodeURIComponent(itemId.slice(2))}`;
   if (itemId.startsWith('g:')) return `/grammar/${encodeURIComponent(itemId.slice(2))}`;
   if (itemId.startsWith('a:')) return `/anatomy/${itemId.slice(2)}`;
+  if (itemId.startsWith('w:')) return `/practice/vocab?set=weak&l=0`;
   return `/vocab/${itemId}`;
 }
