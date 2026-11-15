@@ -1,11 +1,11 @@
 {
-  "builtAt": "2026-11-15T07:20:56.794Z",
+  "builtAt": "2026-11-15T07:30:00.754Z",
   "vocab": {
     "N5": 714,
     "N4": 663,
     "N3": 2078
   },
-  "vocabWithSentences": 3329,
+  "vocabWithSentences": 3330,
   "vocabWithAccent": 3109,
   "vocabWithJmdict": 3393,
   "kanjiStudy": {
@@ -15,6 +15,6 @@
   },
   "kanjiTotal": 1428,
   "kanjiWithFamily": 754,
-  "sentences": 9765,
+  "sentences": 9769,
   "svgs": 1605
 }

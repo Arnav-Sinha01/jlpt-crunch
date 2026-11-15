@@ -20,6 +20,8 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { StatsPage } from './features/stats/StatsPage';
 import { GuidePage } from './features/guide/GuidePage';
 import { ComingSoon } from './features/soon/ComingSoon';
+import { PracticeHome } from './features/practice/PracticeHome';
+import { ConjugationDrill } from './features/practice/Conjugation';
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
 registerSW({ immediate: true });
@@ -41,6 +43,8 @@ const router = createBrowserRouter([
       { path: 'grammar', element: <GrammarHome /> },
       { path: 'grammar/practice', element: <GrammarPracticePage /> },
       { path: 'grammar/:id', element: <GrammarDetail /> },
+      { path: 'practice', element: <PracticeHome /> },
+      { path: 'practice/conjugation', element: <ConjugationDrill /> },
       { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['All vocab mondai: 漢字読み, 表記, 文脈規定, 言い換え, 用法', 'Custom quiz builder with saved presets', 'Mistake notebook + confusion-pair drills', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },

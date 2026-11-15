@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ConjugationTable } from '../practice/Conjugation';
 import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as wanakana from 'wanakana';
@@ -89,6 +90,7 @@ export function VocabDetail() {
         </div>
       </div>
       <Card><VocabInfo v={v} /></Card>
+      <ConjugationTable v={v} />
       <MnemonicEditor itemId={v.id} track="vocab" level={v.l} />
       <ItemNotes itemId={v.id} />
       <p className="text-center text-xs text-muted">Press N to attach a sticky note to this word.</p>

@@ -60,6 +60,7 @@ for (const l of [5, 4, 3] as Level[]) {
     let w = wsFull[0], r = rs[0];
     if (rs.length > 1 && ws.length === 1) r = rs[rs.length - 1]; // お金持ち [かねもち; おかねもち]
     if (w === '行く') r = 'いく'; // list gives いく; ゆく — いく is the standard reading
+    if (w === '落る') w = '落ちる'; // typo in the source list (okurigana missing)
     const alt = [...new Set(wsFull.slice(1))];
     rawVocab0.push({ l, w, r, m: (m0 || '').trim(), ...(alt.length ? { alt } : {}) });
   }
@@ -248,7 +249,8 @@ for (const i of order) {
     const g = senses.slice(0, 4).map((s) => s.gloss.slice(0, 3).map((x) => x.text).join('; '));
     if (g.length) e.g = g;
     if (senses[0]?.partOfSpeech.length) e.p = senses[0].partOfSpeech;
-    if (j.sense.some((s) => s.misc.includes('uk'))) e.uk = 1;
+    // 'usually kana' only when the main sense is: JMdict often flags a minor sense (行く 'to do…', 猿, 桜) which must not hide the kanji
+    if (senses[0]?.misc.includes('uk')) e.uk = 1;
   }
   const a = accent.get(v.w + '|' + hira(v.r)) ?? accent.get(v.w + '|' + hira(v.w));
   if (a) e.a = a;

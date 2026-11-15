@@ -1,0 +1,35 @@
+import { Link } from 'react-router-dom';
+import { Card, PageTitle } from '../../components/ui';
+
+const LIVE: { to: string; jp: string; title: string; text: string }[] = [
+  { to: '/practice/conjugation', jp: '活用', title: 'Conjugation drill', text: 'ます/ない/た/て, potential, passive, causative, causative-passive, conditionals and adjectives. Type or multiple choice, with your weak forms tracked.' },
+  { to: '/grammar/practice?l=3', jp: '文法', title: 'Grammar quiz', text: '文法形式 and ★ ordering questions from every grammar point, N5–N3, filterable by level, tier and what you\'ve started.' },
+  { to: '/kana', jp: 'かな', title: 'Kana speed drills', text: 'Timed reading drills, confusable sets and katakana words.' },
+  { to: '/sweep', jp: '診断', title: 'Diagnostic sweep', text: 'Fast know / don\'t-know pass over a whole level to set starting strengths.' },
+];
+const SOON = [
+  'Vocab mondai: 漢字読み, 表記, 文脈規定, 言い換え類義, 用法',
+  'Custom quiz builder with saved presets',
+  'Mistake notebook and confusion-pair drill',
+  'Reading passages and listening, per level',
+  'Timed N5 / N4 / N3 mock tests with real section scoring',
+];
+
+export function PracticeHome() {
+  return (
+    <div className="space-y-4">
+      <PageTitle sub="Drills and JLPT-style questions. Everything here logs your mistakes so you can fix them later.">練習 Practice & quizzes</PageTitle>
+      <div className="grid gap-3 md:grid-cols-2">
+        {LIVE.map((x) => (
+          <Link key={x.to} to={x.to} className="group rounded-2xl border border-line bg-panel p-4 hover:border-accent">
+            <div className="flex items-baseline gap-2"><span className="jp text-2xl">{x.jp}</span><span className="font-semibold group-hover:text-accent">{x.title}</span></div>
+            <p className="mt-1 text-sm text-muted">{x.text}</p>
+          </Link>
+        ))}
+      </div>
+      <Card title="Coming in the next build">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted">{SOON.map((s) => <li key={s}>{s}</li>)}</ul>
+      </Card>
+    </div>
+  );
+}
