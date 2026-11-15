@@ -6,6 +6,8 @@ import { dayKey } from '../../lib/dates';
 import { Button, Card, PageTitle, Segmented } from '../../components/ui';
 import { quietly } from '../../sync/track';
 import { SyncCard } from './SyncCard';
+import { AnkiCard } from './AnkiCard';
+import { RemindersCard } from './RemindersCard';
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -78,6 +80,8 @@ export function SettingsPage() {
         <Row label="Autoplay word audio"><input type="checkbox" checked={s.autoplayAudio} onChange={(e) => set('autoplayAudio', e.target.checked)} className="h-5 w-5" /></Row>
         <Row label="Test"><Button size="sm" onClick={() => speak('来週の土曜日、友達と映画を見に行くつもりです。')}>▶ Play sample sentence</Button></Row>
       </Card>
+      <AnkiCard />
+      <RemindersCard />
       <Card title="Data & devices">
         <Row label="Protect data from browser cleanup" hint={persisted ? 'Persistent storage granted ✓' : 'Ask the browser not to evict your progress (strongly recommended on phones).'}>
           <Button size="sm" disabled={!!persisted} onClick={() => navigator.storage?.persist?.().then(setPersisted)}>{persisted ? 'Granted' : 'Request'}</Button>

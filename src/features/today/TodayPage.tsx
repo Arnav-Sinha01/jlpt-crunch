@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '../../db/db';
 import { trackStats, planDates, type TrackStats } from '../../srs/study';
-import { feasibility, phaseOf, PHASE_INFO, planCalendar } from '../../planner/quota';
+import { feasibility, MOCK_DAYS, phaseOf, PHASE_INFO, planCalendar } from '../../planner/quota';
 import { daysBetween, dayKey, fmtDay, fmtDuration } from '../../lib/dates';
 import { useSettings } from '../../lib/settings';
 import { Badge, Card, LinkButton, Progress, cx } from '../../components/ui';
@@ -24,8 +24,6 @@ export const AREAS: Record<Area, { name: string; jp: string }> = {
 export const RECOMMENDED: Area[] = ['vocab', 'grammar', 'listening', 'reading', 'kanji', 'kana'];
 /** daily practice targets (2 passages a day covers every N3 passage before the exam) */
 const READ_PER_DAY = 2, LISTEN_PER_DAY = 6;
-/** full mock tests every day for this many days before the eve (1–4 Dec for a 6 Dec exam) */
-export const MOCK_DAYS = 4;
 
 const START: { title: string; decks: string[]; sub: string; optional?: boolean }[] = [
   { title: 'Kana check', decks: ['hira', 'kata'], sub: 'Type the reading of each hiragana and katakana. Slow answers count as “don’t know”, because speed matters on the exam. About 5 minutes.' },

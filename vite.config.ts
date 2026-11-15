@@ -26,7 +26,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'data/*.json', 'data/kanjivg/*.json'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}', 'data/*.json', 'data/kanjivg/*.json'],
         globIgnores: ['data/audio/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         runtimeCaching: [

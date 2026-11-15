@@ -215,3 +215,35 @@ export function buildMock(x: BuildInput): MSection[] {
     }).filter((b) => b.units.length),
   }));
 }
+
+// ---------------------------------------------------------------- advice per part
+
+export const VOCAB_KINDS = ['yomi', 'hyouki', 'bunmyaku', 'iikae', 'youhou'];
+const READ_KINDS = ['short', 'mid', 'long', 'info'];
+/** where to practise each part */
+export function practiceLink(part: string, l: Level) {
+  if (VOCAB_KINDS.includes(part)) return `/practice/vocab?kind=${part}&l=${l}`;
+  if (part === 'gc' || part === 'go') return `/grammar/practice?l=${l}`;
+  if (part === 'b') return '/practice/bunsho';
+  if (READ_KINDS.includes(part)) return '/practice/reading';
+  return `/practice/listening/play?l=${l}&kind=${part}&n=5`;
+}
+export const PART_TIP: Record<string, string> = {
+  yomi: 'Say the word in your head before you look at the options; the traps are voicing (か/が), long vowels (こう/こ) and small っ.',
+  hyouki: 'The wrong options are look-alike or same-sound kanji. Picture the word in a sentence you know.',
+  bunmyaku: 'Read the whole sentence first and decide the meaning of the blank before checking the options.',
+  iikae: 'Replace the underlined part with each option and keep the one that keeps the meaning.',
+  youhou: 'Most wrong options use the word with the wrong partner (wrong object, wrong situation). Check what usually goes with it.',
+  gc: 'Look at what comes right after the blank: it decides the form (ます-stem, て-form, dictionary form, noun + の).',
+  go: 'Join the two pieces that obviously belong together first (noun + particle, verb + ように), then place the rest. Only the ★ slot counts.',
+  b: 'Read the sentences around each blank: linking words and こそあ depend on the sentence before.',
+  short: 'Read the question first, then find the one sentence that answers it.',
+  mid: 'Questions follow the text order. The answer is usually near the underlined part, in the sentence after it.',
+  long: 'The last question asks for the writer’s main point; it is usually in the final paragraph.',
+  info: 'Read the question first and note its conditions (day, age, price), then scan only the matching rows.',
+  kadai: 'Listen for the final decision after every change of plan (じゃあ / それなら / 〜にします).',
+  point: 'Use the reading time to see what the options differ in, then listen only for that point.',
+  gaiyo: 'Listen for the speaker’s overall opinion near the end (つまり, ですから, 〜と思います).',
+  hatsuwa: 'Work out who speaks to whom and why: offer, request, permission or apology.',
+  sokuji: 'Decide what kind of line it is before the replies start. Replies repeating its words are often traps.',
+};

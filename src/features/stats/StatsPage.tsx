@@ -3,6 +3,7 @@ import { db } from '../../db/db';
 import { trackStats } from '../../srs/study';
 import { addDays, dayKey, fmtDay, fmtDuration } from '../../lib/dates';
 import { Card, PageTitle, Progress, cx } from '../../components/ui';
+import { ReadinessCard } from './ReadinessCard';
 
 export function StatsPage() {
   const stats = useLiveQuery(() => trackStats(), []);
@@ -29,6 +30,7 @@ export function StatsPage() {
   return (
     <div className="space-y-4">
       <PageTitle>Stats</PageTitle>
+      <ReadinessCard />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card><div className="text-3xl font-bold">{data.streak}</div><div className="text-sm text-muted">day streak 🔥</div></Card>
         <Card><div className="text-3xl font-bold">{data.retention === null ? '—' : `${Math.round(data.retention * 100)}%`}</div><div className="text-sm text-muted">review retention (28d)</div></Card>

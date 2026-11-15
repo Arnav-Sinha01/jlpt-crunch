@@ -76,6 +76,11 @@ export function feasibility(tracks: { q: TrackQuota; t: TrackInput }[], budgetMi
   return { totalSecNeeded, budgetSec, ok: totalSecNeeded <= budgetSec, coverage };
 }
 
+/** One full timed mock test a day for this many days before the eve (1–4 Dec for a 6 Dec exam). */
+export const MOCK_DAYS = 4;
+/** Is this a full-mock day? (the last MOCK_DAYS days before the eve) */
+export const isMockDay = (d: PlanDates, day: string) => { const t = daysBetween(day, d.examDay); return t >= 2 && t <= MOCK_DAYS + 1; };
+
 /** Day-by-day calendar for the plan (used by the timeline and the .ics export). */
 export function planCalendar(d: PlanDates): { day: string; phase: Phase }[] {
   const out: { day: string; phase: Phase }[] = [];
