@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GrammarPoint, KanjiEntry, Sentence, VocabEntry } from './types';
+import type { AnatomyLesson, GrammarPoint, KanjiEntry, Sentence, VocabEntry } from './types';
 import { KANA, type KanaItem } from './kana';
 
 const base = import.meta.env.BASE_URL;
@@ -18,13 +18,16 @@ interface DataState {
   grammar: GrammarPoint[];
   grammarById: Map<string, GrammarPoint>;
   grammarSentences?: Map<number, Sentence>;
+  anatomy?: AnatomyLesson[];
   load: () => Promise<void>;
+  loadAnatomy: () => Promise<AnatomyLesson[]>;
   loadSentences: () => Promise<Map<number, Sentence>>;
   loadGrammarSentences: () => Promise<Map<number, Sentence>>;
 }
 
 let sentencesPromise: Promise<Map<number, Sentence>> | undefined;
 let grammarSentPromise: Promise<Map<number, Sentence>> | undefined;
+let anatomyPromise: Promise<AnatomyLesson[]> | undefined;
 
 export const useData = create<DataState>((set, get) => ({
   ready: false,
@@ -79,6 +82,14 @@ export const useData = create<DataState>((set, get) => ({
     }
     return grammarSentPromise;
   },
+  loadAnatomy() {
+    if (!anatomyPromise) {
+      anatomyPromise = fetch(dataUrl('anatomy.json'))
+        .then((r) => r.json() as Promise<AnatomyLesson[]>)
+        .then((list) => { set({ anatomy: list }); return list; });
+    }
+    return anatomyPromise;
+  },
 }));
 
 // ---------------------------------------------------------------- unified study items
@@ -119,7 +130,10 @@ export function resolveItem(itemId: string): ResolvedItem | undefined {
   return v && { track: 'vocab', id: itemId, v };
 }
 
+export const anatomyItemId = (id: string) => `a:${id}`;
+
 export function itemLabel(itemId: string): string {
+  if (itemId.startsWith('a:')) return `${useData.getState().anatomy?.find((l) => l.id === itemId.slice(2))?.title ?? itemId.slice(2)} (sentence anatomy)`;
   const r = resolveItem(itemId);
   if (!r) return itemId;
   if (r.track === 'vocab') return `${r.v.w}（${r.v.r}）`;
@@ -132,5 +146,6 @@ export function itemHref(itemId: string): string {
   if (itemId.startsWith('kana:')) return `/kana`;
   if (itemId.startsWith('k:')) return `/kanji/${encodeURIComponent(itemId.slice(2))}`;
   if (itemId.startsWith('g:')) return `/grammar/${encodeURIComponent(itemId.slice(2))}`;
+  if (itemId.startsWith('a:')) return `/anatomy/${itemId.slice(2)}`;
   return `/vocab/${itemId}`;
 }

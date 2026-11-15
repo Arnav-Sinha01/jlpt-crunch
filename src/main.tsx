@@ -24,6 +24,7 @@ import { PracticeHome } from './features/practice/PracticeHome';
 import { ConjugationDrill } from './features/practice/Conjugation';
 import { VocabMondai } from './features/practice/VocabMondai';
 import { MistakesPage, PairDrill } from './features/mistakes/MistakesPage';
+import { AnatomyHome, AnatomyLessonPage } from './features/anatomy/AnatomyPages';
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
 registerSW({ immediate: true });
@@ -45,6 +46,8 @@ const router = createBrowserRouter([
       { path: 'grammar', element: <GrammarHome /> },
       { path: 'grammar/practice', element: <GrammarPracticePage /> },
       { path: 'grammar/:id', element: <GrammarDetail /> },
+      { path: 'anatomy', element: <AnatomyHome /> },
+      { path: 'anatomy/:id', element: <AnatomyLessonPage /> },
       { path: 'practice', element: <PracticeHome /> },
       { path: 'practice/conjugation', element: <ConjugationDrill /> },
       { path: 'practice/vocab', element: <VocabMondai /> },

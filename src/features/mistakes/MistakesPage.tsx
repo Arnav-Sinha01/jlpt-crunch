@@ -13,7 +13,7 @@ import { Toks } from '../practice/VocabMondai';
 
 const KIND_LABEL: Record<string, string> = {
   review: 'SRS review', conjugation: '活用 conjugation', 'mondai-yomi': '漢字読み', 'mondai-hyouki': '表記', 'mondai-bunmyaku': '文脈規定',
-  'grammar-choice': '文法形式', 'grammar-order': '★ order', 'kana-speed': 'kana speed', 'pair-word': 'pair drill', 'pair-kanji': 'pair drill',
+  'grammar-choice': '文法形式', 'grammar-order': '★ order', 'kana-speed': 'kana speed', 'pair-word': 'pair drill', 'pair-kanji': 'pair drill', anatomy: 'anatomy check',
 };
 const PAIR_STATS = 'pairStats';
 type PairStats = Record<string, { ok: number; n: number; streak: number }>;
@@ -66,6 +66,9 @@ function Stat({ n, label }: { n: number; label: string }) {
 }
 
 function Notebook({ rows }: { rows: MistakeRow[] }) {
+  // lesson titles for anatomy checks (subscribing re-renders once they arrive)
+  const anatomy = useData((d) => d.anatomy);
+  useEffect(() => { if (!anatomy && rows.some((r) => r.itemId.startsWith('a:'))) void useData.getState().loadAnatomy(); }, [anatomy, rows]);
   const [track, setTrack] = useState('all');
   const [period, setPeriod] = useState<Period>('all');
   const [showFixed, setShowFixed] = useState(false);

@@ -66,6 +66,16 @@ export type GrammarQuiz =
   | { k: 'c'; s: string; o: string[]; a: number; x?: string }
   | { k: 'o'; b: string; parts: string[]; af: string; star: number; en?: string };
 
+// ---------------------------------------------------------------- sentence anatomy (built from content/anatomy)
+/** Text fields carry {漢字|よみ} furigana marks and **bold**. */
+export type ABlock =
+  | { k: 'h' | 'p' | 'tip'; t: string }
+  | { k: 'list'; items: string[] }
+  | { k: 'ex'; e: GrammarExample[] }
+  | { k: 'table'; head: string[]; rows: string[][] }
+  | { k: 'parse'; parts: [string, string][]; en: string };
+export interface AnatomyLesson { id: string; n: number; title: string; jp: string; lv: Level; why: string; b: ABlock[]; q: GrammarQuiz[]; see?: string[] }
+
 export interface GrammarPoint {
   id: string; // "n5-wa-topic"
   l: Level;

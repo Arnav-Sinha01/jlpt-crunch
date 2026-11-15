@@ -18,6 +18,7 @@ const NAV: { to: string; label: string; icon: string; mobile?: boolean }[] = [
   { to: '/vocab', label: 'Vocabulary', icon: '語', mobile: true },
   { to: '/kanji', label: 'Kanji', icon: '漢' },
   { to: '/grammar', label: 'Grammar', icon: '文' },
+  { to: '/anatomy', label: 'Sentence anatomy', icon: '構' },
   { to: '/practice', label: 'Practice & quizzes', icon: '練' },
   { to: '/mistakes', label: 'Mistake notebook', icon: '誤' },
   { to: '/notes', label: 'Sticky notes', icon: '付' },
