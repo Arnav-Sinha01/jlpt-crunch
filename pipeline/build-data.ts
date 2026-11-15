@@ -1,6 +1,6 @@
 /**
  * Builds public/data/* from the open datasets in pipeline/.cache (run `npm run fetch-data` first).
- * Outputs: vocab.json, kanji.json, sentences.json, kanjivg/<hex>.svg, report.json
+ * Outputs: vocab.json, kanji.json, sentences.json, kanjivg/<0-f>.json (16 shards: hex code point -> svg), report.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +14,7 @@ import type { KanjiEntry, KanjiPart, Level, Sentence, Token, VocabEntry } from '
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, 'pipeline/.cache');
 const OUT = path.join(ROOT, 'public/data');
+fs.rmSync(path.join(OUT, 'kanjivg'), { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'kanjivg'), { recursive: true });
 
 const log = (...a: unknown[]) => console.log('[build]', ...a);
@@ -383,15 +384,19 @@ for (let cp = 0x3041; cp <= 0x3096; cp++) kanaChars.push(String.fromCodePoint(cp
 for (let cp = 0x30a1; cp <= 0x30fa; cp++) kanaChars.push(String.fromCodePoint(cp));
 kanaChars.push('ー');
 let svgCount = 0;
+// packed into 16 shards (by the last hex digit) so the site stays a few dozen files, small enough for drag-and-drop hosting
+const kvgShards: Record<string, Record<string, string>> = {};
 for (const ch of [...allChars, ...kanaChars]) {
   const raw = kvgRaw(ch);
   if (!raw) continue;
   const svg = raw.slice(raw.indexOf('<svg'))
     .replace(/\s*kvg:[a-zA-Z]+="[^"]*"/g, '').replace(/ xmlns:kvg="[^"]*"/, '').replace(/id="kvg:/g, 'id="')
     .replace(/\n\s*/g, '');
-  fs.writeFileSync(path.join(OUT, 'kanjivg', `${hex(ch)}.svg`), svg);
+  const h = hex(ch);
+  (kvgShards[h.slice(-1)] ??= {})[h] = svg;
   svgCount++;
 }
+for (const [k, m] of Object.entries(kvgShards)) fs.writeFileSync(path.join(OUT, 'kanjivg', `${k}.json`), JSON.stringify(m));
 
 // ---------------------------------------------------------------- 9. sentences + write
 const sentIds = new Set(vocab.flatMap((v) => v.s ?? []));

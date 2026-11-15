@@ -120,6 +120,20 @@ export function TokenInfo({ pick, className, onClose }: { pick: Token; className
   );
 }
 
+// KanjiVG svgs are packed into 16 shards keyed by the code point's last hex digit (see pipeline/build-data.ts)
+const kvgShards = new Map<string, Promise<Record<string, string>>>();
+function strokeSvg(ch: string): Promise<string | null> {
+  const hex = ch.codePointAt(0)!.toString(16).padStart(5, '0');
+  const k = hex.slice(-1);
+  let shard = kvgShards.get(k);
+  if (!shard) {
+    shard = fetch(dataUrl(`kanjivg/${k}.json`)).then((r) => (r.ok ? r.json() : {}));
+    shard.catch(() => kvgShards.delete(k)); // offline and not cached yet: allow a retry later
+    kvgShards.set(k, shard);
+  }
+  return shard.then((m) => m[hex] ?? null);
+}
+
 /** Animated stroke order from KanjiVG. */
 export function StrokeOrder({ ch, size = 160, autoplay = true }: { ch: string; size?: number; autoplay?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -128,8 +142,7 @@ export function StrokeOrder({ ch, size = 160, autoplay = true }: { ch: string; s
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    const hex = ch.codePointAt(0)!.toString(16).padStart(5, '0');
-    fetch(dataUrl(`kanjivg/${hex}.svg`)).then((r) => (r.ok ? r.text() : '')).then((t) => alive && setSvg(t || null)).catch(() => alive && setSvg(null));
+    strokeSvg(ch).then((t) => alive && setSvg(t)).catch(() => alive && setSvg(null));
     return () => { alive = false; };
   }, [ch]);
   useEffect(() => {

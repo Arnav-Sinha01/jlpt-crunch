@@ -46,6 +46,15 @@ await page.waitForTimeout(900);
 const first = page.locator('main a[href^="/vocab/"]').first();
 if (await first.count()) { await first.click(); await page.waitForTimeout(900); res.vocabDetail = (await page.locator('main').innerText()).length > 40; }
 
+// stroke order (packed KanjiVG shards are precached): a kanji and a kana never opened online
+for (const [key, url] of [['strokeKanji', '/kanji/' + encodeURIComponent('語')], ['strokeKana', '/kana']]) {
+  await page.goto(base + url, { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  if (key === 'strokeKana') { await page.locator('main button:has(> div.jp)').first().click().catch(() => {}); await page.waitForTimeout(1200); }
+  res[key] = await page.locator('main svg path').count();
+}
+await page.screenshot({ path: `${out}/${pre}off-03-stroke.png`, fullPage: true });
+
 // study time and data survive going back online
 await ctx.setOffline(false);
 await page.goto(base + '/', { waitUntil: 'networkidle' });

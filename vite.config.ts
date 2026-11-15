@@ -26,8 +26,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'data/*.json'],
-        globIgnores: ['data/kanjivg/**', 'data/audio/**'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'data/*.json', 'data/kanjivg/*.json'],
+        globIgnores: ['data/audio/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         runtimeCaching: [
           { urlPattern: ({ url }) => url.pathname.includes('/data/'), handler: 'StaleWhileRevalidate', options: { cacheName: 'jlpt-data', expiration: { maxEntries: 5000 } } },
