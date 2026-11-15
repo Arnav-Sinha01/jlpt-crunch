@@ -9,8 +9,8 @@ import { isTyping } from '../../lib/current';
 import { WordHead } from '../../components/jp';
 import { Button, Card, Kbd, PageTitle, Progress, cx } from '../../components/ui';
 
-interface Deck { key: string; label: string; track: ItemTrack; filter: (r: StudyRef) => boolean }
-const DECKS: Deck[] = [
+export interface Deck { key: string; label: string; track: ItemTrack; filter: (r: StudyRef) => boolean }
+export const DECKS: Deck[] = [
   { key: 'hira', label: 'Hiragana', track: 'kana', filter: (r) => KANA.find((k) => k.id === r.itemId)?.script === 'hiragana' },
   { key: 'kata', label: 'Katakana', track: 'kana', filter: (r) => KANA.find((k) => k.id === r.itemId)?.script === 'katakana' },
   { key: 'v5', label: 'N5 vocab', track: 'vocab', filter: (r) => r.level === 5 },
@@ -24,25 +24,28 @@ const DECKS: Deck[] = [
   { key: 'g3', label: 'N3 grammar', track: 'grammar', filter: (r) => r.level === 3 },
 ];
 
-export function SweepPage() {
-  const [params] = useSearchParams();
-  const initialTrack = params.get('track');
-  const [deck, setDeck] = useState<Deck | null>(null);
-  const counts = useLiveQuery(async () => {
-    const [progress, cards] = await Promise.all([db.progress.toArray(), db.cards.toArray()]);
-    const swept = new Set(progress.filter((p) => p.sweep).map((p) => p.itemId));
-    const carded = new Set(cards.map((c) => c.itemId));
-    const knownSet = new Set(progress.filter((p) => p.sweep === 'known').map((p) => p.itemId));
-    return Object.fromEntries(DECKS.map((d) => {
-      const refs = allStudyRefs(d.track).filter(d.filter);
-      return [d.key, { total: refs.length, done: refs.filter((r) => swept.has(r.itemId) || carded.has(r.itemId)).length, known: refs.filter((r) => knownSet.has(r.itemId)).length }];
-    }));
-  }, [deck]);
+/** Per-deck progress: an item counts as done once it is swept or already has a card. */
+export async function deckCounts(): Promise<Record<string, { total: number; done: number; known: number }>> {
+  const [progress, cards] = await Promise.all([db.progress.toArray(), db.cards.toArray()]);
+  const swept = new Set(progress.filter((p) => p.sweep).map((p) => p.itemId));
+  const carded = new Set(cards.map((c) => c.itemId));
+  const knownSet = new Set(progress.filter((p) => p.sweep === 'known').map((p) => p.itemId));
+  return Object.fromEntries(DECKS.map((d) => {
+    const refs = allStudyRefs(d.track).filter(d.filter);
+    return [d.key, { total: refs.length, done: refs.filter((r) => swept.has(r.itemId) || carded.has(r.itemId)).length, known: refs.filter((r) => knownSet.has(r.itemId)).length }];
+  }));
+}
 
-  if (deck) return <SweepRun deck={deck} onExit={() => setDeck(null)} />;
+export function SweepPage() {
+  const [params, setParams] = useSearchParams();
+  const initialTrack = params.get('track');
+  const [deck, setDeck] = useState<Deck | null>(() => DECKS.find((d) => d.key === params.get('deck')) ?? null);
+  const counts = useLiveQuery(deckCounts, [deck]);
+
+  if (deck) return <SweepRun deck={deck} onExit={() => { setDeck(null); if (params.get('deck')) setParams({}); }} />;
   return (
     <div className="space-y-4">
-      <PageTitle sub="Go through everything quickly (about 2 seconds per item). Be honest: you only “know” it if you can read it AND know its meaning instantly.">Diagnostic sweep</PageTitle>
+      <PageTitle sub="Go through everything quickly (about 2 seconds per item). Be honest: you only “know” it if you can read it AND know its meaning instantly.">Knowledge check</PageTitle>
       <Card>
         <p className="text-sm">The sweep <b>never removes anything</b>. Items you know get a long first interval and still come back for spaced verification reviews (you’ll see each one at least twice before the exam). Items you don’t know jump to the front of your new-item queue. Every few answers a surprise spot-check keeps you honest: miss it and the item flips back to “don’t know”.</p>
         <p className="mt-2 text-sm text-muted">Recommended order: hiragana → katakana → N5 → N4 → N3. Kana is a typing speed test (slow counts as unknown, because speed matters on the exam).</p>

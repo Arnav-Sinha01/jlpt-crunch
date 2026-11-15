@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '../../db/db';
@@ -7,116 +8,308 @@ import { daysBetween, dayKey, fmtDay, fmtDuration } from '../../lib/dates';
 import { useSettings } from '../../lib/settings';
 import { Badge, Card, LinkButton, Progress, cx } from '../../components/ui';
 import { NOTE_COLORS } from '../../components/NoteQuickAdd';
+import { deckCounts } from '../sweep/SweepPage';
+import { LISTENING_TOTAL, READING_TOTAL } from '../../data/practiceCounts';
 
-const TRACK_LABEL: Record<string, { name: string; jp: string }> = { kana: { name: 'Kana', jp: 'かな' }, vocab: { name: 'Vocabulary', jp: '語彙' }, kanji: { name: 'Kanji', jp: '漢字' }, grammar: { name: 'Grammar', jp: '文法' } };
-const PHASE_COLOR: Record<string, string> = { learn: 'bg-sky-500', consolidate: 'bg-amber-500', taper: 'bg-violet-500', exam: 'bg-accent', after: 'bg-line' };
+export type Area = 'kana' | 'vocab' | 'kanji' | 'grammar' | 'reading' | 'listening';
+export const AREAS: Record<Area, { name: string; jp: string }> = {
+  kana: { name: 'Kana', jp: 'かな' },
+  vocab: { name: 'Vocabulary', jp: '語彙' },
+  kanji: { name: 'Kanji', jp: '漢字' },
+  grammar: { name: 'Grammar', jp: '文法' },
+  reading: { name: 'Reading', jp: '読解' },
+  listening: { name: 'Listening', jp: '聴解' },
+};
+/** default order when no focus is chosen: biggest score impact first */
+export const RECOMMENDED: Area[] = ['vocab', 'grammar', 'listening', 'reading', 'kanji', 'kana'];
+/** daily practice targets (2 passages a day covers every N3 passage before the exam) */
+const READ_PER_DAY = 2, LISTEN_PER_DAY = 6;
+
+const START: { title: string; decks: string[]; sub: string; optional?: boolean }[] = [
+  { title: 'Kana check', decks: ['hira', 'kata'], sub: 'Type the reading of each hiragana and katakana. Slow answers count as “don’t know”, because speed matters on the exam. About 5 minutes.' },
+  { title: 'N5 check', decks: ['v5', 'k5', 'g5'], sub: 'For each N5 word, kanji and grammar point, tap “know” or “don’t know” (about 2 seconds each). Nothing is removed: known items come back for a quick check later, unknown ones go to the front of your queue. About 30 minutes.' },
+  { title: 'N4 check', decks: ['v4', 'k4', 'g4'], sub: 'The same for N4. About 30 minutes.' },
+  { title: 'N3 check (optional)', decks: ['v3', 'k3', 'g3'], sub: 'Only if you have already studied some N3. Otherwise skip it: N3 items are taught to you as new, most important first.', optional: true },
+];
+
+type PStat = Record<string, { ts: number }>;
 
 export function TodayPage() {
-  const s = useSettings((x) => x.s);
+  const { s, set } = useSettings();
   const stats = useLiveQuery(() => trackStats(), [s.examDate, s.newCutoff]);
-  const daily = useLiveQuery(() => db.daily.get(dayKey()), []);
-  const pinned = useLiveQuery(() => db.notes.where('pinned').equals(1).reverse().sortBy('updatedAt'), []);
-  const reviewsToday = useLiveQuery(() => db.reviews.where('day').equals(dayKey()).count(), [], 0);
+  const x = useLiveQuery(async () => {
+    const [daily, reviewsToday, rs, ls, mistakes, decks, pinned] = await Promise.all([
+      db.daily.get(dayKey()),
+      db.reviews.where('day').equals(dayKey()).count(),
+      db.settings.get('readingStats'),
+      db.settings.get('listeningStats'),
+      db.mistakes.count(),
+      deckCounts(),
+      db.notes.where('pinned').equals(1).reverse().sortBy('updatedAt'),
+    ]);
+    return { daily, reviewsToday, reading: (rs?.value ?? {}) as PStat, listening: (ls?.value ?? {}) as PStat, mistakes, decks, pinned };
+  }, []);
   const d = planDates();
   const phase = phaseOf(d);
   const toExam = daysBetween(d.today, d.examDay);
-  const cal = planCalendar(d);
-  if (!stats) return <div className="text-muted">Loading…</div>;
-  const totalDue = stats.reduce((a, x) => a + x.q.dueNow, 0);
-  const feas = feasibility(stats.map((x) => ({ q: x.q, t: x.input })), s.dailyMinutes);
-  const sweepPct = (() => { const v = stats.find((x) => x.track === 'vocab')!; const n5n4 = (v.byLevel[5]?.total ?? 0) + (v.byLevel[4]?.total ?? 0); const sw = (v.byLevel[5]?.swept ?? 0) + (v.byLevel[4]?.swept ?? 0); return n5n4 ? sw / n5n4 : 1; })();
+  if (!stats || !x) return <div className="text-muted">Loading…</div>;
+
+  const totalDue = stats.reduce((a, t) => a + t.q.dueNow, 0);
   const gate = s.gateNewBehindReviews && totalDue > 0;
+  const feas = feasibility(stats.map((t) => ({ q: t.q, t: t.input })), s.dailyMinutes);
+  const today = dayKey();
+  const countToday = (m: PStat) => Object.values(m).filter((r) => dayKey(r.ts) === today).length;
+  const countLevel = (m: PStat, l: number) => Object.keys(m).filter((id) => id.startsWith(`n${l}-`)).length;
+  const deckPct = (keys: string[]) => {
+    const c = keys.map((k) => x.decks[k]).filter(Boolean);
+    const total = c.reduce((a, b) => a + b.total, 0), done = c.reduce((a, b) => a + b.done, 0);
+    return { done, total, ok: total > 0 && done / total >= 0.95 };
+  };
+  const focus = (s.focus ?? []).filter((a): a is Area => a in AREAS);
+  const order: Area[] = [...focus, ...RECOMMENDED.filter((a) => !focus.includes(a))];
+  const toggleFocus = (a: Area) => set('focus', focus.includes(a) ? focus.filter((f) => f !== a) : [...focus, a]);
+  const track = (t: string) => stats.find((y) => y.track === t)!;
 
   return (
     <div className="space-y-4">
+      {/* header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm text-muted">{fmtDay(d.today, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
           <h1 className="text-3xl font-bold tracking-tight">{toExam > 0 ? <><span className="text-accent">{toExam}</span> days to N3</> : PHASE_INFO[phase].label}</h1>
-          <div className="mt-1 text-sm text-muted">Exam: {fmtDay(d.examDay, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · {PHASE_INFO[phase].label}</div>
+          <div className="mt-1 text-sm text-muted">{PHASE_INFO[phase].label}: {PHASE_INFO[phase].advice}</div>
         </div>
         <div className="text-right text-sm">
           <div className="text-muted">Studied today</div>
-          <div className="text-2xl font-semibold">{fmtDuration(daily?.activeSec ?? 0)}</div>
-          <div className="text-muted">{reviewsToday} answers</div>
+          <div className="text-2xl font-semibold">{fmtDuration(x.daily?.activeSec ?? 0)}</div>
+          <div className="text-muted">{x.reviewsToday} answers</div>
         </div>
       </div>
 
-      {/* 21-day timeline */}
+      {/* start here */}
+      {!s.startHidden && (
+        <Card className="border-sky-500/50" title={<span>Start here <span className="font-normal text-muted">· once, before your first study day</span></span>} right={<button className="text-sm text-muted hover:text-ink" onClick={() => set('startHidden', true)}>Hide</button>}>
+          <p className="mb-3 text-sm text-muted">These quick checks tell the app what you already know, so your daily work only covers what you don’t. Do them in order.</p>
+          <ol className="space-y-2">
+            {START.map((st, i) => {
+              const p = deckPct(st.decks);
+              const next = st.decks.find((k) => { const c = x.decks[k]; return c && c.done < c.total; }) ?? st.decks[0];
+              return (
+                <li key={st.title} className={cx('flex flex-wrap items-center gap-3 rounded-lg border border-line p-3', p.ok && 'opacity-70')}>
+                  <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold', p.ok ? 'bg-emerald-500 text-white' : 'bg-panel2')}>{p.ok ? '✓' : i + 1}</span>
+                  <div className="min-w-48 flex-1">
+                    <div className="font-semibold">{st.title}</div>
+                    <div className="text-xs text-muted">{st.sub}</div>
+                    {p.done > 0 && !p.ok && <Progress className="mt-1.5" value={p.done} max={p.total} />}
+                  </div>
+                  {p.ok ? <Badge className="border-emerald-500/40 text-emerald-600">done</Badge> : <LinkButton size="sm" variant={st.optional ? 'secondary' : 'primary'} to={`/sweep?deck=${next}`}>{p.done ? 'Continue' : 'Start'}</LinkButton>}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-3 rounded-lg bg-panel2 p-3 text-sm">
+            <div className="font-semibold">Then, every day, work down “Today’s plan” below:</div>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-muted">
+              <li><b className="text-ink">Reviews</b> first. The app brings back exactly what you’re about to forget.</li>
+              <li><b className="text-ink">Learn new</b> items: the app sets a daily minimum so you cover everything by 3 Dec.</li>
+              <li><b className="text-ink">Practise</b> in exam format: reading and listening every day.</li>
+              <li>Glance at your <b className="text-ink">mistakes</b>. From 1 Dec, take a timed <b className="text-ink">mock test</b> each day.</li>
+            </ol>
+            <p className="mt-2 text-xs text-muted">Not sure what something is? Every page explains itself at the top, and <Link to="/guide" className="underline">Guide</Link> has the full walkthrough and exam strategy.</p>
+          </div>
+        </Card>
+      )}
+
+      {/* today's plan */}
+      <Card title="Today’s plan">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="mr-1 text-muted">Focus on:</span>
+          {(Object.keys(AREAS) as Area[]).map((a) => (
+            <button key={a} onClick={() => toggleFocus(a)} className={cx('rounded-full border px-2.5 py-0.5 transition', focus.includes(a) ? 'border-accent bg-accent text-accent-ink' : 'border-line hover:border-accent')}>
+              {focus.includes(a) && <span className="mr-1 text-xs">{focus.indexOf(a) + 1}</span>}{AREAS[a].name}
+            </button>
+          ))}
+          {focus.length > 0 && <button onClick={() => set('focus', [])} className="ml-1 text-xs text-muted underline">use recommended order</button>}
+        </div>
+        <p className="mb-3 text-xs text-muted">{focus.length ? 'Your focus areas come first, in the order you tapped them. Everything else stays below.' : 'Tap areas to put them first. Without a choice, the order is by how much each area is worth on the exam.'}</p>
+
+        <div className="space-y-2">
+          <PlanRow n={1} title="Reviews" jp="復習" line={totalDue ? `${totalDue} due now, across every area. Always do these first.` : 'All reviews done for now ✓'} done={!totalDue}
+            actions={<LinkButton to="/review" variant={totalDue ? 'primary' : 'secondary'} size="sm">{totalDue ? 'Start reviews' : 'Review anyway'}</LinkButton>} />
+          {order.map((a, i) => {
+            const n = i + 2;
+            const dim = focus.length > 0 && !focus.includes(a);
+            if (a === 'reading' || a === 'listening') {
+              const m = a === 'reading' ? x.reading : x.listening;
+              const per = a === 'reading' ? READ_PER_DAY : LISTEN_PER_DAY;
+              const tot = a === 'reading' ? READING_TOTAL[3] : LISTENING_TOTAL[3];
+              const done = countToday(m);
+              return (
+                <PlanRow key={a} n={n} dim={dim} title={AREAS[a].name} jp={AREAS[a].jp} done={done >= per}
+                  line={`${done} of ${per} ${a === 'reading' ? 'passages' : 'questions'} today · ${countLevel(m, 3)}/${tot || '…'} N3 ${a === 'reading' ? 'passages' : 'questions'} done overall`}
+                  progress={[done, per]}
+                  actions={<LinkButton size="sm" variant={dim ? 'secondary' : 'primary'} to={a === 'reading' ? '/practice/reading' : '/practice/listening'}>{a === 'reading' ? 'Read a passage' : 'Listen'}</LinkButton>} />
+              );
+            }
+            const t = track(a), q = t.q;
+            const left = t.input.remaining;
+            const line = q.learningDaysLeft === 0 ? `No new items now: review and practise. ${q.dueNow ? `${q.dueNow} due.` : ''}`
+              : left === 0 ? `Everything introduced ✓ ${q.dueNow ? `· ${q.dueNow} due` : ''}`
+              : `${q.doneNew} of ${q.minNew} new today (stretch ${q.stretchNew}) · ${left} not started yet`;
+            const extra: Record<string, ReactNode> = {
+              vocab: <LinkButton size="sm" to="/practice/vocab">Questions</LinkButton>,
+              grammar: <><LinkButton size="sm" to="/grammar">Lessons</LinkButton><LinkButton size="sm" to="/grammar/practice?l=3">Questions</LinkButton></>,
+              kanji: <LinkButton size="sm" to="/kanji">Browse</LinkButton>,
+              kana: <LinkButton size="sm" to="/kana">Chart &amp; drills</LinkButton>,
+            };
+            return (
+              <PlanRow key={a} n={n} dim={dim} title={AREAS[a].name} jp={AREAS[a].jp} line={line} done={q.minNew > 0 ? q.doneNew >= q.minNew : left === 0}
+                progress={q.minNew > 0 ? [q.doneNew, q.minNew] : undefined}
+                actions={<>{left > 0 && q.learningDaysLeft > 0 && <LinkButton size="sm" variant={dim || gate ? 'secondary' : 'primary'} to={`/learn?track=${a}`}>{gate ? 'Learn (after reviews)' : 'Learn new'}</LinkButton>}{extra[a]}</>} />
+            );
+          })}
+          <PlanRow n={order.length + 2} title="Mistakes" jp="誤" line={x.mistakes ? `${x.mistakes} answers in your notebook. Skim the traps you fall for most.` : 'No mistakes logged yet.'} done={!x.mistakes}
+            actions={<LinkButton size="sm" to="/mistakes">Open notebook</LinkButton>} />
+          {(phase === 'consolidate' || phase === 'taper') && (
+            <PlanRow n={order.length + 3} title="Mock test" jp="模試" line={phase === 'taper' ? 'Optional today: a mini mock to stay sharp, nothing heavy.' : 'One full timed N3 mock test today. Review every wrong answer afterwards.'}
+              actions={<LinkButton size="sm" variant="primary" to="/practice/mock">Take a mock test</LinkButton>} />
+          )}
+        </div>
+        {!feas.ok && phase === 'learn' && (
+          <p className="mt-3 rounded-lg bg-amber-500/15 p-2 text-sm text-amber-800 dark:text-amber-200">
+            Today’s minimum takes about <b>{fmtDuration(feas.totalSecNeeded)}</b>, more than your daily budget of {fmtDuration(feas.budgetSec)}. At your budget you’d cover about <b>{Math.round(feas.coverage * 100)}%</b> of the remaining new items by {fmtDay(d.newCutoff)}, most frequent first. Raise the budget in Settings, or finish the knowledge checks so known items stop counting.
+          </p>
+        )}
+      </Card>
+
+      <Priorities stats={stats} reading={x.reading} listening={x.listening} decks={deckPct} phase={phase} />
+
+      {x.pinned && x.pinned.length > 0 && (
+        <Card title="Pinned notes" right={<Link to="/notes" className="text-sm text-accent">all notes →</Link>}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {x.pinned.slice(0, 6).map((nt) => (
+              <div key={nt.id} className={cx('rounded-lg p-2 text-sm shadow-sm', NOTE_COLORS[nt.color])}>
+                {nt.itemLabel && <div className="jp mb-1 text-xs font-semibold opacity-70">{nt.itemLabel}</div>}
+                <div className="jp whitespace-pre-wrap">{nt.text}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      <details className="group rounded-xl border border-line bg-panel">
+        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold">Progress details <span className="font-normal text-muted">· plan timeline, coverage per level, numbers per area</span></summary>
+        <div className="space-y-4 border-t border-line p-4">
+          <Timeline />
+          <Coverage stats={stats} />
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {stats.map((t) => <TrackCard key={t.track} t={t} gate={gate} />)}
+          </div>
+        </div>
+      </details>
+
+      {s.startHidden && <p className="text-center text-xs text-muted"><button className="underline" onClick={() => set('startHidden', false)}>Show the “Start here” steps again</button></p>}
+    </div>
+  );
+}
+
+function PlanRow({ n, title, jp, line, actions, done, dim, progress }: { n: number; title: string; jp: string; line: string; actions: ReactNode; done?: boolean; dim?: boolean; progress?: [number, number] }) {
+  return (
+    <div className={cx('flex flex-wrap items-center gap-3 rounded-lg border border-line p-3', dim && 'opacity-60')}>
+      <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold', done ? 'bg-emerald-500 text-white' : 'bg-panel2')}>{done ? '✓' : n}</span>
+      <div className="min-w-44 flex-1">
+        <div className="font-semibold">{title} <span className="jp font-normal text-muted">{jp}</span></div>
+        <div className="text-xs text-muted">{line}</div>
+        {progress && progress[1] > 0 && <Progress className="mt-1.5 max-w-xs" value={Math.min(progress[0], progress[1])} max={progress[1]} color={done ? 'bg-emerald-500' : 'bg-accent'} />}
+      </div>
+      <div className="flex flex-wrap gap-1.5">{actions}</div>
+    </div>
+  );
+}
+
+function Priorities({ stats, reading, listening, decks, phase }: { stats: TrackStats[]; reading: PStat; listening: PStat; decks: (k: string[]) => { done: number; total: number; ok: boolean }; phase: string }) {
+  const lv = (t: string, l: number) => stats.find((y) => y.track === t)?.byLevel[l] ?? { total: 0, withCard: 0 };
+  const lvl = (m: PStat, l: number) => Object.keys(m).filter((id) => id.startsWith(`n${l}-`)).length;
+  const found = decks(['v5', 'k5', 'g5', 'v4', 'k4', 'g4']);
+  const kana = decks(['hira', 'kata']);
+  const items = [
+    { title: 'Kana check', why: 'Everything on the test is read in kana. It takes minutes, so get it out of the way.', done: kana.done, total: kana.total, to: '/sweep?deck=hira', w: 2 },
+    { title: 'N5 + N4 foundations', why: 'N3 questions are built from N5/N4 words and grammar. The knowledge check confirms what you know in about an hour.', done: found.done, total: found.total, to: '/sweep', w: 1.2 },
+    { title: 'Listening', why: 'A third of your score with its own 19-point minimum, and your ear improves slowly: a little every day beats a lot at the end.', done: lvl(listening, 3), total: LISTENING_TOTAL[3], to: '/practice/listening', w: 1 },
+    { title: 'Reading', why: 'Only 16 questions share 60 points, so each is worth roughly four vocab questions. Practise at exam pace.', done: lvl(reading, 3), total: READING_TOTAL[3], to: '/practice/reading', w: 0.95 },
+    { title: 'N3 grammar', why: '22 questions. Learn the ★S-tier points first: they come up most often.', done: lv('grammar', 3).withCard, total: lv('grammar', 3).total, to: '/learn?track=grammar', w: 0.9 },
+    { title: 'N3 vocabulary', why: '35 questions, and every reading and listening question depends on words. Taught most frequent first.', done: lv('vocab', 3).withCard, total: lv('vocab', 3).total, to: '/learn?track=vocab', w: 0.9 },
+    { title: 'N3 kanji', why: '14 of the vocab questions test kanji readings and spellings. Learn them through the words that use them.', done: lv('kanji', 3).withCard, total: lv('kanji', 3).total, to: '/learn?track=kanji', w: 0.6 },
+    ...(phase === 'consolidate' ? [{ title: 'Mock tests', why: 'Timed full tests show which section is closest to the 19-point line. Fix that section first.', done: 0, total: 1, to: '/practice/mock', w: 1.5 }] : []),
+  ].filter((p) => p.total > 0)
+    .map((p) => ({ ...p, score: p.w * (1 - Math.min(1, p.done / p.total)) }))
+    .filter((p) => p.score > 0.02)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+  return (
+    <Card title="What matters most right now" right={<Link to="/guide" className="text-sm text-accent">why? →</Link>}>
+      {items.length ? (
+        <ol className="space-y-2">
+          {items.map((p, i) => (
+            <li key={p.title} className="flex flex-wrap items-center gap-3">
+              <span className="w-5 text-center font-semibold text-muted">{i + 1}</span>
+              <div className="min-w-48 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2"><span className="font-semibold">{p.title}</span><span className="text-xs text-muted">{p.done}/{p.total}</span></div>
+                <div className="text-xs text-muted">{p.why}</div>
+                <Progress className="mt-1" value={p.done} max={p.total} />
+              </div>
+              <Link to={p.to} className="text-sm text-accent">Go →</Link>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="text-sm text-muted">Everything is covered. Keep reviewing and take mock tests.</p>}
+      <p className="mt-3 text-xs text-muted">Ranked by how much each area is worth on the N3 test and how much of it you still have left. You need 95/180 overall and at least 19/60 in each of the three sections.</p>
+    </Card>
+  );
+}
+
+const PHASE_COLOR: Record<string, string> = { learn: 'bg-sky-500', consolidate: 'bg-amber-500', taper: 'bg-violet-500', exam: 'bg-accent', after: 'bg-line' };
+function Timeline() {
+  const d = planDates();
+  const cal = planCalendar(d);
+  return (
+    <div>
       <div className="flex gap-1" title="Plan timeline">
         {cal.map((c) => (
-          <div key={c.day} className="flex-1" title={`${fmtDay(c.day)} — ${PHASE_INFO[c.phase].label}`}>
+          <div key={c.day} className="flex-1" title={`${fmtDay(c.day)}: ${PHASE_INFO[c.phase].label}`}>
             <div className={cx('h-2 rounded-full', PHASE_COLOR[c.phase], c.day < d.today && 'opacity-30', c.day === d.today && 'ring-2 ring-ink ring-offset-2 ring-offset-bg')} />
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap gap-3 text-xs text-muted">
-        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-sky-500" />learn new</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-amber-500" />consolidate + mocks</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-violet-500" />taper</span>
+      <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
+        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-sky-500" />learn new (to 3 Dec)</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-amber-500" />review + daily mock tests</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-violet-500" />light day before</span>
         <span className="flex items-center gap-1"><span className="h-2 w-3 rounded bg-accent" />exam</span>
-      </div>
-
-      <Card className="border-accent/40">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold">Today’s mission</div>
-            <p className="text-sm text-muted">{PHASE_INFO[phase].advice}</p>
-            {!feas.ok && phase === 'learn' && (
-              <p className="mt-2 rounded-lg bg-amber-500/15 p-2 text-sm text-amber-800 dark:text-amber-200">
-                Today’s minimum needs about <b>{fmtDuration(feas.totalSecNeeded)}</b>, but your daily budget is {fmtDuration(feas.budgetSec)}. At your budget you’d cover about <b>{Math.round(feas.coverage * 100)}%</b> of the remaining new items by {fmtDay(d.newCutoff)}. Items are ordered most-frequent first, so what gets cut is the least likely to be tested. Raise the budget in Settings or sweep the items you already know.
-              </p>
-            )}
-            {sweepPct < 0.95 && (
-              <p className="mt-2 rounded-lg bg-sky-500/15 p-2 text-sm text-sky-800 dark:text-sky-200">
-                Run the <Link to="/sweep" className="font-semibold underline">diagnostic sweep</Link> first: N5/N4 is {Math.round(sweepPct * 100)}% swept. Marking what you already know stops it inflating your daily quota. Known items still get verification reviews before the exam.
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col gap-2 sm:w-64">
-            <LinkButton to="/review" variant="primary" size="lg" className={cx(!totalDue && 'opacity-60')}>Reviews · {totalDue}</LinkButton>
-            <LinkButton to="/learn" size="lg" className={cx(gate && 'opacity-50')}>{gate ? 'Learn new (clear reviews first)' : 'Learn new items'}</LinkButton>
-          </div>
-        </div>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {stats.map((t) => <TrackCard key={t.track} t={t} gate={gate} />)}
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title="Coverage by level">
-          <div className="space-y-3">
-            {[5, 4, 3].map((l) => {
-              const by = (t: string) => stats.find((x) => x.track === t)?.byLevel[l];
-              const v = by('vocab'), k = by('kanji'), g = by('grammar');
-              return (
-                <div key={l}>
-                  <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-semibold">N{l}</span><span className="text-muted">vocab {v?.withCard ?? 0}/{v?.total ?? 0} · kanji {k?.withCard ?? 0}/{k?.total ?? 0} · grammar {g?.withCard ?? 0}/{g?.total ?? 0}</span></div>
-                  <Progress value={(v?.withCard ?? 0) + (k?.withCard ?? 0) + (g?.withCard ?? 0)} max={(v?.total ?? 0) + (k?.total ?? 0) + (g?.total ?? 0)} color={l === 5 ? 'bg-emerald-500' : l === 4 ? 'bg-sky-500' : 'bg-violet-500'} />
-                </div>
-              );
-            })}
-            <p className="text-xs text-muted">“Covered” = introduced or swept-known. Reading, listening and mock tests join this dashboard as each module comes online.</p>
-          </div>
-        </Card>
-        <Card title="Pinned notes" right={<Link to="/notes" className="text-sm text-accent">all notes →</Link>}>
-          {pinned?.length ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {pinned.slice(0, 6).map((n) => (
-                <div key={n.id} className={cx('rounded-lg p-2 text-sm shadow-sm', NOTE_COLORS[n.color])}>
-                  {n.itemLabel && <div className="jp mb-1 text-xs font-semibold opacity-70">{n.itemLabel}</div>}
-                  <div className="jp whitespace-pre-wrap">{n.text}</div>
-                </div>
-              ))}
-            </div>
-          ) : <p className="text-sm text-muted">Press <b>N</b> anywhere to write a sticky note. Pin it and it shows up here.</p>}
-        </Card>
       </div>
     </div>
   );
 }
 
+function Coverage({ stats }: { stats: TrackStats[] }) {
+  return (
+    <div className="space-y-3">
+      {[5, 4, 3].map((l) => {
+        const by = (t: string) => stats.find((y) => y.track === t)?.byLevel[l];
+        const v = by('vocab'), k = by('kanji'), g = by('grammar');
+        return (
+          <div key={l}>
+            <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-semibold">N{l}</span><span className="text-muted">vocab {v?.withCard ?? 0}/{v?.total ?? 0} · kanji {k?.withCard ?? 0}/{k?.total ?? 0} · grammar {g?.withCard ?? 0}/{g?.total ?? 0}</span></div>
+            <Progress value={(v?.withCard ?? 0) + (k?.withCard ?? 0) + (g?.withCard ?? 0)} max={(v?.total ?? 0) + (k?.total ?? 0) + (g?.total ?? 0)} color={l === 5 ? 'bg-emerald-500' : l === 4 ? 'bg-sky-500' : 'bg-violet-500'} />
+          </div>
+        );
+      })}
+      <p className="text-xs text-muted">“Covered” means introduced, or marked known in the knowledge check.</p>
+    </div>
+  );
+}
+
+const TRACK_LABEL: Record<string, { name: string; jp: string }> = { kana: { name: 'Kana', jp: 'かな' }, vocab: { name: 'Vocabulary', jp: '語彙' }, kanji: { name: 'Kanji', jp: '漢字' }, grammar: { name: 'Grammar', jp: '文法' } };
 function TrackCard({ t, gate }: { t: TrackStats; gate: boolean }) {
   const L = TRACK_LABEL[t.track];
   const q = t.q;
@@ -137,7 +330,7 @@ function TrackCard({ t, gate }: { t: TrackStats; gate: boolean }) {
       <div className="mt-3 flex gap-2">
         <LinkButton size="sm" to={`/review?track=${t.track}`} className="flex-1">Review</LinkButton>
         <LinkButton size="sm" to={`/learn?track=${t.track}`} className={cx('flex-1', gate && 'opacity-50')}>Learn</LinkButton>
-        <LinkButton size="sm" to={`/sweep?track=${t.track}`} className="flex-1">Sweep</LinkButton>
+        <LinkButton size="sm" to={`/sweep?track=${t.track}`} className="flex-1">Check</LinkButton>
       </div>
     </Card>
   );

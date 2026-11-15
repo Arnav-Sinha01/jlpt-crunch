@@ -17,6 +17,8 @@ export interface Settings {
   levelFocus: 'foundation-first' | 'interleave';
   llmEndpoint: string;
   llmModel: string;
+  focus: string[]; // areas the user wants first on Today (kana, vocab, kanji, grammar, reading, listening); empty = recommended order
+  startHidden: boolean; // the "Start here" setup card on Today was dismissed
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -35,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   levelFocus: 'foundation-first',
   llmEndpoint: 'http://localhost:11434/v1',
   llmModel: '',
+  focus: [],
+  startHidden: false,
 };
 
 interface SettingsState {

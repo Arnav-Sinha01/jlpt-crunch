@@ -69,7 +69,7 @@ function Chart() {
           <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">{ext.map((k) => (
             <button key={k.id} onClick={() => { setSel(k); void speak(k.ch); }} className={cx('rounded-lg border p-1.5 text-center', STATUS_STYLE[status(k.id)])}><div className="jp text-xl text-ink">{k.ch}</div><div className="font-mono text-[11px]">{k.romaji[0]}</div></button>
           ))}</div></>}
-        <p className="mt-3 text-xs text-muted">Colours show your SRS status. Sweep kana in <b>Diagnostic sweep</b>, and any misses become review cards.</p>
+        <p className="mt-3 text-xs text-muted">Colours show your SRS status. Check yourself in the <b>Knowledge check</b> (Today → Start here); any misses become review cards.</p>
       </Card>
       <div className="lg:sticky lg:top-4 lg:self-start">{sel ? <Card><KanaInfo kana={sel} /></Card> : <Card><p className="text-sm text-muted">Tap a kana to see its stroke order, mnemonic and look-alikes.</p></Card>}</div>
     </div>

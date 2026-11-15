@@ -37,7 +37,7 @@ function Start() {
         </ol>
       </Card>
       <Card title="Day 1: calibrate">
-        <P>Do the <b>diagnostic sweep</b> in this order: hiragana → katakana → N5 vocab and kanji → N4 → N3. You passed N4, so most N5/N4 items will be “known”. That takes them out of your new-item quota without skipping them: every known item still gets spaced verification reviews and appears in quizzes and mock tests. Be strict with yourself. Only press “know” if the reading AND meaning come instantly.</P>
+        <P>Do the <b>knowledge check</b> (Today → Start here) in this order: hiragana → katakana → N5 vocab and kanji → N4 → N3. You passed N4, so most N5/N4 items will be “known”. That takes them out of your new-item quota without skipping them: every known item still gets spaced verification reviews and appears in quizzes and mock tests. Be strict with yourself. Only press “know” if the reading AND meaning come instantly.</P>
         <P>Spot-checks pop up every few answers. If you miss one, the item flips back to “don’t know”. Your spot-check accuracy tells you how well you judge your own knowledge.</P>
       </Card>
       <Card title="The 21-day shape">
@@ -186,7 +186,7 @@ function Strategy() {
 function Keys() {
   const rows: [string, string][] = [
     ['Ctrl K or /', 'Search everything'], ['N', 'New sticky note (attaches to the item on screen)'], ['Space / Enter', 'Reveal answer · then grade Good'],
-    ['1 2 3 4', 'Again / Hard / Good / Easy'], ['R', 'Replay word audio'], ['→ / K', 'Sweep: know it'], ['← / D', 'Sweep: don’t know'], ['Z', 'Sweep: undo'],
+    ['1 2 3 4', 'Again / Hard / Good / Easy'], ['R', 'Replay word audio'], ['→ / K', 'Knowledge check: know it'], ['← / D', 'Knowledge check: don’t know'], ['Z', 'Knowledge check: undo'],
   ];
   return <Card><table className="w-full text-sm"><tbody>{rows.map(([k, d]) => <tr key={k} className="border-b border-line last:border-0"><td className="py-2 pr-4"><Kbd>{k}</Kbd></td><td>{d}</td></tr>)}</tbody></table></Card>;
 }

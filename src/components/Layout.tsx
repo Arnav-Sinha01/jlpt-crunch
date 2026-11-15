@@ -10,22 +10,40 @@ import { SearchPalette } from './SearchPalette';
 import { SyncBadge } from '../features/settings/SyncCard';
 import { cx } from './ui';
 
-const NAV: { to: string; label: string; icon: string; mobile?: boolean }[] = [
-  { to: '/', label: 'Today', icon: '今', mobile: true },
-  { to: '/review', label: 'Review', icon: '復', mobile: true },
-  { to: '/learn', label: 'Learn new', icon: '新', mobile: true },
-  { to: '/sweep', label: 'Diagnostic sweep', icon: '診' },
-  { to: '/kana', label: 'Kana', icon: 'あ' },
-  { to: '/vocab', label: 'Vocabulary', icon: '語', mobile: true },
-  { to: '/kanji', label: 'Kanji', icon: '漢' },
-  { to: '/grammar', label: 'Grammar', icon: '文' },
-  { to: '/anatomy', label: 'Sentence anatomy', icon: '構' },
-  { to: '/practice', label: 'Practice & quizzes', icon: '練' },
-  { to: '/mistakes', label: 'Mistake notebook', icon: '誤' },
-  { to: '/notes', label: 'Sticky notes', icon: '付' },
-  { to: '/stats', label: 'Stats', icon: '統' },
-  { to: '/guide', label: 'Guide & strategy', icon: '導' },
-  { to: '/settings', label: 'Settings', icon: '設' },
+type NavEntry = { to: string; label: string; icon: string };
+const NAV_GROUPS: { title?: string; items: NavEntry[] }[] = [
+  { items: [
+    { to: '/', label: 'Today', icon: '今' },
+    { to: '/review', label: 'Review', icon: '復' },
+    { to: '/learn', label: 'Learn new', icon: '新' },
+  ] },
+  { title: 'Study', items: [
+    { to: '/kana', label: 'Kana', icon: 'あ' },
+    { to: '/vocab', label: 'Vocabulary', icon: '語' },
+    { to: '/kanji', label: 'Kanji', icon: '漢' },
+    { to: '/grammar', label: 'Grammar', icon: '文' },
+    { to: '/anatomy', label: 'How sentences work', icon: '構' },
+    { to: '/cheatsheets', label: 'Cheat sheets', icon: '表' },
+  ] },
+  { title: 'Practice', items: [
+    { to: '/practice', label: 'All practice', icon: '練' },
+    { to: '/practice/reading', label: 'Reading', icon: '読' },
+    { to: '/practice/listening', label: 'Listening', icon: '聴' },
+    { to: '/practice/mock', label: 'Mock tests', icon: '模' },
+  ] },
+  { title: 'Tools', items: [
+    { to: '/mistakes', label: 'Mistake notebook', icon: '誤' },
+    { to: '/notes', label: 'Sticky notes', icon: '付' },
+    { to: '/stats', label: 'Stats', icon: '統' },
+    { to: '/guide', label: 'Guide & strategy', icon: '導' },
+    { to: '/settings', label: 'Settings', icon: '設' },
+  ] },
+];
+const MOBILE_NAV: NavEntry[] = [
+  { to: '/', label: 'Today', icon: '今' },
+  { to: '/review', label: 'Review', icon: '復' },
+  { to: '/study', label: 'Study', icon: '学' },
+  { to: '/practice', label: 'Practice', icon: '練' },
 ];
 
 function DueBadge() {
@@ -39,7 +57,7 @@ function DueBadge() {
 
 function NavItem({ to, label, icon, compact, children }: { to: string; label: string; icon: string; compact?: boolean; children?: ReactNode }) {
   return (
-    <NavLink to={to} end={to === '/'} className={({ isActive }) => cx(
+    <NavLink to={to} end={to === '/' || to === '/practice'} className={({ isActive }) => cx(
       compact ? 'flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px]' : 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm',
       isActive ? 'bg-panel2 text-ink font-semibold' : 'text-muted hover:bg-panel2 hover:text-ink')}>
       <span className={cx('jp', compact ? 'text-lg leading-none' : 'w-5 text-center text-base')}>{icon}</span>
@@ -74,7 +92,12 @@ export function Layout() {
           <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-8 w-8" alt="" />
           <div><div className="font-bold leading-tight">JLPT Crunch</div><div className="text-xs text-muted">{left >= 0 ? `${left} days to the exam` : 'exam passed'}</div></div>
         </div>
-        {NAV.map((n) => <NavItem key={n.to} {...n}>{n.to === '/review' && <DueBadge />}</NavItem>)}
+        {NAV_GROUPS.map((g, i) => (
+          <div key={i} className={cx('flex flex-col gap-0.5', i > 0 && 'mt-3')}>
+            {g.title && <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</div>}
+            {g.items.map((n) => <NavItem key={n.to} {...n}>{n.to === '/review' && <DueBadge />}</NavItem>)}
+          </div>
+        ))}
         <div className="mt-auto flex flex-col gap-1 pt-3">
           <button onClick={() => setSearch(true)} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-ink">Search <span className="font-mono text-xs">Ctrl K</span></button>
           <button onClick={() => setNote(true)} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm text-muted hover:text-ink">Sticky note <span className="font-mono text-xs">N</span></button>
@@ -86,14 +109,20 @@ export function Layout() {
       </main>
       {/* mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        {NAV.filter((n) => n.mobile).map((n) => <NavItem key={n.to} {...n} compact />)}
+        {MOBILE_NAV.map((n) => <NavItem key={n.to} {...n} compact />)}
         <button onClick={() => setMore((x) => !x)} className="flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] text-muted"><span className="text-lg leading-none">☰</span>More</button>
       </nav>
       {more && (
         <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMore(false)}>
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line bg-panel p-3 pb-8" onClick={(e) => e.stopPropagation()}>
-            <div className="grid grid-cols-2 gap-1">
-              {NAV.filter((n) => !n.mobile).map((n) => <NavItem key={n.to} {...n} />)}
+          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-line bg-panel p-3 pb-8" onClick={(e) => e.stopPropagation()}>
+            {NAV_GROUPS.slice(1).map((g) => (
+              <div key={g.title} className="mb-2">
+                <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</div>
+                <div className="grid grid-cols-2 gap-0.5">{g.items.map((n) => <NavItem key={n.to} {...n} />)}</div>
+              </div>
+            ))}
+            <div className="grid grid-cols-2 gap-1 border-t border-line pt-2">
+              <NavItem to="/learn" label="Learn new" icon="新" />
               <button onClick={() => { setMore(false); setSearch(true); }} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted"><span className="w-5 text-center">🔍</span>Search</button>
               <button onClick={() => { setMore(false); setNote(true); }} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted"><span className="w-5 text-center">📝</span>New note</button>
               <SyncBadge className="col-span-full" />

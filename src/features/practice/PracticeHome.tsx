@@ -8,7 +8,7 @@ const LIVE: { to: string; jp: string; title: string; text: string }[] = [
   { to: '/mistakes', jp: '誤', title: 'Mistake notebook', text: 'Everything you got wrong, grouped by item, with the traps you fall for most and a drill for word and kanji pairs you mix up.' },
   { to: '/grammar/practice?l=3', jp: '文法', title: 'Grammar quiz', text: '文法形式 and ★ ordering questions from every grammar point, N5–N3, filterable by level, tier and what you\'ve started.' },
   { to: '/kana', jp: 'かな', title: 'Kana speed drills', text: 'Timed reading drills, confusable sets and katakana words.' },
-  { to: '/sweep', jp: '診断', title: 'Diagnostic sweep', text: 'Fast know / don\'t-know pass over a whole level to set starting strengths.' },
+  { to: '/sweep', jp: '診断', title: 'Knowledge check', text: 'A fast know / don’t-know pass over a whole level, so your daily work only covers what you don’t know.' },
 ];
 const SOON = [
   'Custom quiz builder with saved presets',

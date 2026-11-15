@@ -28,6 +28,7 @@ import { MistakesPage, PairDrill } from './features/mistakes/MistakesPage';
 import { AnatomyHome, AnatomyLessonPage } from './features/anatomy/AnatomyPages';
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
+import { StudyHome } from './features/study/StudyHome';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
       { index: true, element: <TodayPage /> },
       { path: 'review', element: <ReviewPage /> },
       { path: 'learn', element: <LearnPage /> },
+      { path: 'study', element: <StudyHome /> },
       { path: 'sweep', element: <SweepPage /> },
       { path: 'kana', element: <KanaPage /> },
       { path: 'vocab', element: <VocabList /> },
