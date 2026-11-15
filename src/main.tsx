@@ -19,6 +19,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { StatsPage } from './features/stats/StatsPage';
 import { GuidePage } from './features/guide/GuidePage';
 import { ComingSoon } from './features/soon/ComingSoon';
+import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
 registerSW({ immediate: true });
 
@@ -36,7 +37,9 @@ const router = createBrowserRouter([
       { path: 'vocab/:id', element: <VocabDetail /> },
       { path: 'kanji', element: <KanjiList /> },
       { path: 'kanji/:ch', element: <KanjiDetail /> },
-      { path: 'grammar/*', element: <ComingSoon title="Grammar" jp="文法" items={['Full N5, N4 and N3 grammar at equal depth: formation, nuance, analogies, 4–6 examples with literal glosses', 'vs-comparisons (ように/ために, ばかり/だけ/しか, そうだ/らしい/ようだ…)', 'JLPT-style 文法形式, ★ ordering and passage-grammar quizzes, all on SRS', 'Sentence anatomy course + conjugation drills for every form']} /> },
+      { path: 'grammar', element: <GrammarHome /> },
+      { path: 'grammar/practice', element: <GrammarPracticePage /> },
+      { path: 'grammar/:id', element: <GrammarDetail /> },
       { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['All vocab mondai: 漢字読み, 表記, 文脈規定, 言い換え, 用法', 'Custom quiz builder with saved presets', 'Mistake notebook + confusion-pair drills', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },

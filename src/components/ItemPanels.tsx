@@ -34,7 +34,7 @@ export function ItemNotes({ itemId }: { itemId: string }) {
 }
 
 /** The learner's own mnemonic, stored in the progress table. */
-export function MnemonicEditor({ itemId, track, level }: { itemId: string; track: 'vocab' | 'kanji' | 'kana'; level: number }) {
+export function MnemonicEditor({ itemId, track, level }: { itemId: string; track: 'vocab' | 'kanji' | 'kana' | 'grammar'; level: number }) {
   const p = useLiveQuery(() => db.progress.get(itemId), [itemId]);
   const [v, setV] = useState('');
   const [editing, setEditing] = useState(false);

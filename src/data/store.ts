@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { KanjiEntry, Sentence, VocabEntry } from './types';
+import type { GrammarPoint, KanjiEntry, Sentence, VocabEntry } from './types';
 import { KANA, type KanaItem } from './kana';
 
 const base = import.meta.env.BASE_URL;
@@ -15,11 +15,16 @@ interface DataState {
   vocabByForm: Map<string, VocabEntry[]>; // written form and reading
   kanjiByChar: Map<string, KanjiEntry>;
   sentences?: Map<number, Sentence>;
+  grammar: GrammarPoint[];
+  grammarById: Map<string, GrammarPoint>;
+  grammarSentences?: Map<number, Sentence>;
   load: () => Promise<void>;
   loadSentences: () => Promise<Map<number, Sentence>>;
+  loadGrammarSentences: () => Promise<Map<number, Sentence>>;
 }
 
 let sentencesPromise: Promise<Map<number, Sentence>> | undefined;
+let grammarSentPromise: Promise<Map<number, Sentence>> | undefined;
 
 export const useData = create<DataState>((set, get) => ({
   ready: false,
@@ -29,12 +34,15 @@ export const useData = create<DataState>((set, get) => ({
   vocabById: new Map(),
   vocabByForm: new Map(),
   kanjiByChar: new Map(),
+  grammar: [],
+  grammarById: new Map(),
   async load() {
     if (get().ready) return;
     try {
-      const [vocab, kanji] = await Promise.all([
+      const [vocab, kanji, grammar] = await Promise.all([
         fetch(dataUrl('vocab.json')).then((r) => r.json() as Promise<VocabEntry[]>),
         fetch(dataUrl('kanji.json')).then((r) => r.json() as Promise<KanjiEntry[]>),
+        fetch(dataUrl('grammar.json')).then((r) => (r.ok ? (r.json() as Promise<GrammarPoint[]>) : [])).catch(() => [] as GrammarPoint[]),
       ]);
       const vocabById = new Map(vocab.map((v) => [v.id, v]));
       const vocabByForm = new Map<string, VocabEntry[]>();
@@ -42,7 +50,7 @@ export const useData = create<DataState>((set, get) => ({
       for (const v of vocab) { add(v.w, v); add(v.r, v); v.alt?.forEach((a) => add(a, v)); }
       const kanjiByChar = new Map(kanji.map((k) => [k.c, k]));
       const studyKanji = kanji.filter((k) => k.l >= 3 && k.l <= 5);
-      set({ ready: true, vocab, kanji, studyKanji, vocabById, vocabByForm, kanjiByChar });
+      set({ ready: true, vocab, kanji, studyKanji, vocabById, vocabByForm, kanjiByChar, grammar, grammarById: new Map(grammar.map((g) => [g.id, g])) });
     } catch (e) {
       set({ error: String(e) });
     }
@@ -59,10 +67,22 @@ export const useData = create<DataState>((set, get) => ({
     }
     return sentencesPromise;
   },
+  loadGrammarSentences() {
+    if (!grammarSentPromise) {
+      grammarSentPromise = fetch(dataUrl('grammar-sentences.json'))
+        .then((r) => r.json() as Promise<Sentence[]>)
+        .then((list) => {
+          const m = new Map(list.map((s) => [s.id, s]));
+          set({ grammarSentences: m });
+          return m;
+        });
+    }
+    return grammarSentPromise;
+  },
 }));
 
 // ---------------------------------------------------------------- unified study items
-export type ItemTrack = 'vocab' | 'kanji' | 'kana';
+export type ItemTrack = 'vocab' | 'kanji' | 'kana' | 'grammar';
 
 export interface StudyRef {
   itemId: string;
@@ -72,24 +92,28 @@ export interface StudyRef {
 }
 
 export function kanjiItemId(c: string) { return `k:${c}`; }
+export function grammarItemId(id: string) { return `g:${id}`; }
 
 export function allStudyRefs(track: ItemTrack): StudyRef[] {
   const s = useData.getState();
   if (track === 'vocab') return s.vocab.map((v) => ({ itemId: v.id, track, level: v.l, rank: v.rank }));
   if (track === 'kanji') return s.studyKanji.map((k) => ({ itemId: kanjiItemId(k.c), track, level: k.l, rank: k.rank }));
+  if (track === 'grammar') return s.grammar.map((g) => ({ itemId: grammarItemId(g.id), track, level: g.l, rank: g.rank }));
   return KANA.map((k, i) => ({ itemId: k.id, track, level: 0, rank: i + 1 }));
 }
 
 export type ResolvedItem =
   | { track: 'vocab'; id: string; v: VocabEntry }
   | { track: 'kanji'; id: string; k: KanjiEntry }
-  | { track: 'kana'; id: string; kana: KanaItem };
+  | { track: 'kana'; id: string; kana: KanaItem }
+  | { track: 'grammar'; id: string; g: GrammarPoint };
 
 const kanaById = new Map(KANA.map((k) => [k.id, k]));
 
 export function resolveItem(itemId: string): ResolvedItem | undefined {
   const s = useData.getState();
   if (itemId.startsWith('kana:')) { const kana = kanaById.get(itemId); return kana && { track: 'kana', id: itemId, kana }; }
+  if (itemId.startsWith('g:')) { const g = s.grammarById.get(itemId.slice(2)); return g && { track: 'grammar', id: itemId, g }; }
   if (itemId.startsWith('k:')) { const k = s.kanjiByChar.get(itemId.slice(2)); return k && { track: 'kanji', id: itemId, k }; }
   const v = s.vocabById.get(itemId);
   return v && { track: 'vocab', id: itemId, v };
@@ -100,6 +124,7 @@ export function itemLabel(itemId: string): string {
   if (!r) return itemId;
   if (r.track === 'vocab') return `${r.v.w}（${r.v.r}）`;
   if (r.track === 'kanji') return r.k.c;
+  if (r.track === 'grammar') return r.g.p;
   return r.kana.ch;
 }
 

@@ -69,3 +69,14 @@ export function readingMatches(input: string, reading: string): boolean {
 export function isKanaOnly(s: string) {
   return wanakana.isKana(stripAffix(s).replace(/[ー・]/g, '')) || /^[぀-ヿー・]+$/.test(stripAffix(s));
 }
+
+/** Authored text uses {漢字|よみ} furigana markup. */
+export type MarkSeg = { text: string; rt?: string };
+export function parseMarks(s: string): MarkSeg[] {
+  const out: MarkSeg[] = [];
+  for (const m of s.matchAll(/\{([^|}]+)\|([^}]*)\}|([^{]+|\{)/g)) out.push(m[1] ? { text: m[1], rt: m[2] || undefined } : { text: m[3] });
+  return out;
+}
+export function stripMarks(s: string): string {
+  return s.replace(/\{([^|}]+)\|[^}]*\}/g, '$1');
+}

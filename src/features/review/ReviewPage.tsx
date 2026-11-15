@@ -26,7 +26,7 @@ export function ReviewPage() {
   const [key, setKey] = useState(0);
   useEffect(() => {
     setCards(null); setResult(null);
-    const tracks: Track[] = track === 'all' ? ['kana', 'vocab', 'kanji'] : [track];
+    const tracks: Track[] = track === 'all' ? ['kana', 'vocab', 'kanji', 'grammar'] : [track];
     void dueCards(tracks, ahead ? endOfStudyDay() : Date.now()).then((c) => setCards(interleave(c).slice(0, limit)));
   }, [track, ahead, limit, key]);
 
@@ -42,7 +42,7 @@ export function ReviewPage() {
     <div>
       {(!cards || cards.length === 0) && (
         <PageTitle sub="Due cards first, most overdue first. Learning cards come back within the session." right={
-          <Segmented value={track} onChange={(v) => setParams(v === 'all' ? {} : { track: v })} options={[{ value: 'all', label: 'All' }, { value: 'vocab', label: 'Vocab' }, { value: 'kanji', label: 'Kanji' }, { value: 'kana', label: 'Kana' }]} />
+          <Segmented value={track} onChange={(v) => setParams(v === 'all' ? {} : { track: v })} options={[{ value: 'all', label: 'All' }, { value: 'vocab', label: 'Vocab' }, { value: 'kanji', label: 'Kanji' }, { value: 'grammar', label: 'Grammar' }, { value: 'kana', label: 'Kana' }]} />
         }>Reviews</PageTitle>
       )}
       {cards === null && <div className="text-muted">Loading…</div>}

@@ -5,14 +5,15 @@ import { getSettings } from '../lib/settings';
 import { grade, newCardRow, sweepKnownCard, type Grade } from './scheduler';
 import { trackQuota, type TrackInput, type TrackQuota, type PlanDates } from '../planner/quota';
 
-export const CARD_TYPE: Record<ItemTrack, string> = { vocab: 'word', kanji: 'kanji', kana: 'kana' };
-export const STUDY_TRACKS: ItemTrack[] = ['kana', 'vocab', 'kanji'];
+export const CARD_TYPE: Record<ItemTrack, string> = { vocab: 'word', kanji: 'kanji', kana: 'kana', grammar: 'grammar' };
+export const STUDY_TRACKS: ItemTrack[] = ['kana', 'vocab', 'kanji', 'grammar'];
 
 // rough time costs used for the time estimates (seconds)
 export const COST: Record<ItemTrack, { newSec: number; reviewSec: number }> = {
   kana: { newSec: 12, reviewSec: 4 },
   vocab: { newSec: 40, reviewSec: 10 },
   kanji: { newSec: 45, reviewSec: 10 },
+  grammar: { newSec: 240, reviewSec: 30 },
 };
 
 export function planDates(now = Date.now()): PlanDates {
@@ -21,7 +22,7 @@ export function planDates(now = Date.now()): PlanDates {
 }
 
 /** Cards due now (or by `until`), most overdue first, interleaving tracks. */
-export async function dueCards(tracks: Track[] = ['kana', 'vocab', 'kanji'], until = Date.now()): Promise<CardRow[]> {
+export async function dueCards(tracks: Track[] = ['kana', 'vocab', 'kanji', 'grammar'], until = Date.now()): Promise<CardRow[]> {
   const rows = await db.cards.where('due').belowOrEqual(until).toArray();
   return rows.filter((c) => tracks.includes(c.track) && !c.suspended).sort((a, b) => a.due - b.due);
 }

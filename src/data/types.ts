@@ -59,3 +59,29 @@ export const POS_LABEL: Record<string, string> = {
   n: 'noun', v: 'verb', adj: 'i-adjective', adv: 'adverb', prt: 'particle', aux: 'auxiliary',
   adn: 'pre-noun adjectival', conj: 'conjunction', int: 'interjection', sym: 'symbol', pre: 'prefix', fil: 'filler',
 };
+
+// ---------------------------------------------------------------- grammar (built from content/grammar)
+export interface GrammarExample { j: string; e: string; lit?: string; t: Token[] }
+export type GrammarQuiz =
+  | { k: 'c'; s: string; o: string[]; a: number; x?: string }
+  | { k: 'o'; b: string; parts: string[]; af: string; star: number; en?: string };
+
+export interface GrammarPoint {
+  id: string; // "n5-wa-topic"
+  l: Level;
+  tier: 'S' | 'A' | 'B';
+  p: string;
+  m: string;
+  f: string[];
+  x: string;
+  h: string;
+  n?: string;
+  ex: GrammarExample[];
+  mis?: string[];
+  cmp?: [string, string][];
+  q: GrammarQuiz[];
+  d?: string;
+  tags?: string[];
+  corpus?: number[]; // extra Tatoeba sentence ids that match this pattern
+  rank: number;
+}

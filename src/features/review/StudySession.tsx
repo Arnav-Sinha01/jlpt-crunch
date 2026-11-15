@@ -8,7 +8,10 @@ import { useSettings } from '../../lib/settings';
 import { useCurrentItem, isTyping } from '../../lib/current';
 import { hasKanji, readingMatches } from '../../lang/jp';
 import { playWord, speak, stopAudio } from '../../lang/tts';
-import { WordHead } from '../../components/jp';
+import { SentenceView, WordHead } from '../../components/jp';
+import type { GrammarExample, GrammarPoint, GrammarQuiz } from '../../data/types';
+import { GrammarHead, Marked, QuizItem } from '../grammar/GrammarViews';
+import { Link } from 'react-router-dom';
 import { ItemNotes, KanaInfo, KanjiInfo, MnemonicEditor, VocabInfo } from '../../components/ItemPanels';
 import { Button, Card, Kbd, LevelBadge, Progress, cx } from '../../components/ui';
 
@@ -34,12 +37,14 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
   useEffect(() => { if (cur) setItem(cur.itemId, itemLabel(cur.itemId)); return () => setItem(undefined); }, [cur, setItem]);
   useEffect(() => () => stopAudio(), []);
 
-  const mode = item ? answerMode(item, useSettings.getState().s.typeReadings) : 'self';
+  const gp = useMemo(() => (item?.track === 'grammar' && cur ? grammarPrompt(item.g, cur.reps) : undefined), [item, cur]);
+  const mode: AnswerMode = gp ? (gp.kind === 'quiz' ? 'quiz' : 'self') : item ? answerMode(item, useSettings.getState().s.typeReadings) : 'self';
   const intervals = useMemo(() => (cur ? previewIntervals(cur, exam) : {}), [cur, exam]);
 
   const reveal = useCallback(() => {
     if (!item || revealed) return;
-    if (mode !== 'self') setVerdict(checkAnswer(item, typed));
+    if (mode === 'quiz') { setVerdict(false); setTyped('(showed answer)'); }
+    else if (mode !== 'self') setVerdict(checkAnswer(item, typed));
     setRevealed(true);
     const s = useSettings.getState().s;
     if (s.autoplayAudio) {
@@ -71,7 +76,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) && !(e.key === 'Enter')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); return; }
+      if (!revealed && mode !== 'quiz' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); return; }
       if (revealed) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void gradeCard(verdict === false ? Rating.Again : Rating.Good); }
         if (['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); void gradeCard(Number(e.key) as Grade); }
@@ -80,7 +85,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [revealed, reveal, gradeCard, verdict, item]);
+  }, [revealed, reveal, gradeCard, verdict, item, mode]);
 
   useEffect(() => { if (!cur) onDone(stats); }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,24 +104,29 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
           <span className="flex items-center gap-2">{cur.track}{cur.level > 0 && <LevelBadge l={cur.level} />}{cur.state === 0 && <span className="rounded bg-sky-500/15 px-1.5 text-sky-600">new</span>}{cur.lapses >= 6 && <span className="rounded bg-rose-500/15 px-1.5 text-rose-600" title="Failed 6+ times: write a memory hook!">leech</span>}</span>
           <span>{cur.reps} reviews · {cur.lapses} lapses</span>
         </div>
-        <Front item={item} />
-        {!revealed && (
+        {gp && item.track === 'grammar'
+          ? <GrammarFront g={item.g} p={gp} key={`${cur.id}-${cur.reps}`} onAnswer={(ok, chosen) => { if (revealed) return; setVerdict(ok); setTyped(chosen); setRevealed(true); }} />
+          : <Front item={item} />}
+        {!revealed && mode === 'quiz' && (
+          <div className="mt-6 flex justify-center"><Button variant="ghost" onClick={reveal}>I don't know: show me</Button></div>
+        )}
+        {!revealed && mode !== 'quiz' && (
           <div className="mt-6 flex flex-col items-center gap-3">
             {mode !== 'self' ? (
               <AnswerInput mode={mode} value={typed} onChange={setTyped} onSubmit={reveal} />
             ) : null}
             <Button variant="primary" size="lg" onClick={reveal}>{mode === 'self' ? 'Show answer' : 'Check'} <Kbd>Space</Kbd></Button>
-            {mode === 'self' && <p className="text-center text-xs text-muted">Say the reading and meaning out loud before you reveal.</p>}
+            {mode === 'self' && <p className="text-center text-xs text-muted">{item.track === 'grammar' ? 'Translate the sentence in your head and say how the pattern is built, then reveal.' : 'Say the reading and meaning out loud before you reveal.'}</p>}
           </div>
         )}
         {revealed && (
           <div className="mt-5 space-y-4">
-            {verdict !== null && (
+            {verdict !== null && mode !== 'quiz' && (
               <div className={cx('rounded-lg p-2 text-center font-semibold', verdict ? 'bg-emerald-500/15 text-emerald-600' : 'animate-shake bg-rose-500/15 text-rose-600')}>
                 {verdict ? 'Correct ✓' : <>Not quite: you typed <span className="jp">{typed || '(nothing)'}</span>, answer <span className="jp">{correctText(item)}</span></>}
               </div>
             )}
-            <Back item={item} />
+            {item.track === 'grammar' ? <GrammarBack g={item.g} p={gp} ok={verdict} /> : <Back item={item} />}
             <div className="sticky bottom-16 z-10 grid grid-cols-4 gap-2 bg-panel pt-2 md:bottom-0">
               {([[Rating.Again, 'Again', 'bg-rose-600'], [Rating.Hard, 'Hard', 'bg-amber-600'], [Rating.Good, 'Good', 'bg-emerald-600'], [Rating.Easy, 'Easy', 'bg-sky-600']] as const).map(([g, label, c]) => (
                 <button key={g} onClick={() => gradeCard(g as Grade)} className={cx('rounded-lg py-2.5 text-white transition hover:brightness-110', c, verdict === false && g !== Rating.Again && 'opacity-60', verdict === false && g === Rating.Again && 'ring-2 ring-rose-300')}>
@@ -133,7 +143,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
   );
 }
 
-type AnswerMode = 'self' | 'reading' | 'romaji';
+type AnswerMode = 'self' | 'reading' | 'romaji' | 'quiz';
 function answerMode(item: ResolvedItem, typeReadings: boolean): AnswerMode {
   if (item.track === 'kana') return 'romaji';
   if (item.track === 'vocab' && typeReadings && hasKanji(item.v.w) && !item.v.uk) return 'reading';
@@ -147,6 +157,7 @@ function checkAnswer(item: ResolvedItem, typed: string): boolean {
 function correctText(item: ResolvedItem): string {
   if (item.track === 'kana') return item.kana.romaji[0];
   if (item.track === 'vocab') return `${item.v.r} — ${item.v.m}`;
+  if (item.track === 'grammar') return `${item.g.p} — ${item.g.m}`;
   return `${item.k.m.slice(0, 2).join(', ')} · ${[...item.k.on.slice(0, 2), ...item.k.kun.slice(0, 2)].join('・')}`;
 }
 
@@ -162,15 +173,56 @@ function AnswerInput({ mode, value, onChange, onSubmit }: { mode: AnswerMode; va
   );
 }
 
+type GPrompt = { kind: 'quiz'; q: GrammarQuiz } | { kind: 'recall'; ex: GrammarExample };
+/** Grammar cards rotate through the point's quiz items, then an example to translate, so each review tests something new. */
+function grammarPrompt(g: GrammarPoint, reps: number): GPrompt {
+  const n = g.q.length + 1;
+  const k = reps % n;
+  return k < g.q.length ? { kind: 'quiz', q: g.q[k] } : { kind: 'recall', ex: g.ex[Math.floor(reps / n) % g.ex.length] };
+}
+
+function GrammarFront({ g, p, onAnswer }: { g: GrammarPoint; p: GPrompt; onAnswer: (ok: boolean, chosen: string) => void }) {
+  if (p.kind === 'quiz') return <div className="py-4"><QuizItem q={p.q} onAnswer={onAnswer} /></div>;
+  return (
+    <div className="space-y-3 py-4">
+      <div className="text-xs uppercase tracking-wide text-muted">Meaning recall: what does this say, and what does the pattern add?</div>
+      <div className="jp text-2xl font-semibold">{g.p}</div>
+      <SentenceView s={{ id: -1, j: p.ex.j, e: p.ex.e, t: p.ex.t }} big />
+    </div>
+  );
+}
+
+function GrammarBack({ g, p, ok }: { g: GrammarPoint; p?: GPrompt; ok: boolean | null }) {
+  return (
+    <div className="space-y-3">
+      {p?.kind === 'quiz' && ok !== null && (
+        <div className={cx('rounded-lg p-2 text-center font-semibold', ok ? 'bg-emerald-500/15 text-emerald-600' : 'animate-shake bg-rose-500/15 text-rose-600')}>{ok ? 'Correct ✓' : 'Not this time. Reread the point below'}</div>
+      )}
+      {p?.kind === 'recall' && <div className="rounded-lg bg-panel2 p-3"><div className="text-lg">{p.ex.e}</div>{p.ex.lit && <div className="text-sm text-muted">literally: {p.ex.lit}</div>}</div>}
+      <div className="rounded-lg border border-line p-3">
+        <GrammarHead g={g} size="text-xl" />
+        <ul className="mt-2 space-y-1">{g.f.map((f, i) => <li key={i} className="jp rounded bg-panel2 px-2 py-1 text-sm">{f}</li>)}</ul>
+        <div className="mt-2 rounded border-l-4 border-accent bg-accent/10 px-2 py-1 text-sm"><Marked text={g.h} /></div>
+        {ok === false && g.mis?.[0] && <div className="jp mt-2 text-sm"><span className="text-rose-500">⚠</span> {g.mis[0]}</div>}
+        <Link to={`/grammar/${g.id}`} target="_blank" className="mt-2 inline-block text-sm text-accent hover:underline">Open the full lesson ↗</Link>
+      </div>
+      <MnemonicEditor itemId={`g:${g.id}`} track="grammar" level={g.l} />
+      <ItemNotes itemId={`g:${g.id}`} />
+    </div>
+  );
+}
+
 function Front({ item }: { item: ResolvedItem }) {
   if (item.track === 'vocab') return <div className="flex min-h-40 flex-col items-center justify-center py-6"><WordHead v={item.v} size="text-6xl" furi="never" /></div>;
   if (item.track === 'kanji') return <div className="flex min-h-40 flex-col items-center justify-center py-6"><span className="jp text-8xl">{item.k.c}</span><span className="mt-2 text-sm text-muted">meaning + one reading</span></div>;
+  if (item.track === 'grammar') return null;
   return <div className="flex min-h-40 items-center justify-center py-6"><span className="jp text-8xl">{item.kana.ch}</span></div>;
 }
 
 function Back({ item }: { item: ResolvedItem }) {
   if (item.track === 'vocab') return <div className="space-y-3"><VocabInfo v={item.v} sentences={1} /><MnemonicEditor itemId={item.id} track="vocab" level={item.v.l} /><ItemNotes itemId={item.id} /></div>;
   if (item.track === 'kanji') return <div className="space-y-3"><KanjiInfo k={item.k} compact /><MnemonicEditor itemId={item.id} track="kanji" level={item.k.l} /><ItemNotes itemId={item.id} /></div>;
+  if (item.track === 'grammar') return null;
   return <div className="space-y-3"><KanaInfo kana={item.kana} /><ItemNotes itemId={item.id} /></div>;
 }
 

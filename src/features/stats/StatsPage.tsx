@@ -54,7 +54,7 @@ export function StatsPage() {
           ))}
         </div>
       </Card>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((t) => (
           <Card key={t.track} title={t.track}>
             {Object.entries(t.byLevel).sort((a, b) => Number(b[0]) - Number(a[0])).map(([l, b]) => (

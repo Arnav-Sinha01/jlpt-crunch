@@ -10,6 +10,7 @@ import { stopAudio, playWord, speak } from '../../lang/tts';
 import { StudySession, SessionSummary, type SessionResult } from '../review/StudySession';
 import { KanaInfo, KanjiInfo, MnemonicEditor, VocabInfo, ItemNotes } from '../../components/ItemPanels';
 import { Button, Card, Kbd, LinkButton, PageTitle, Progress, Segmented } from '../../components/ui';
+import { GrammarLesson } from '../grammar/GrammarViews';
 
 type Stage = 'pick' | 'lesson' | 'quiz' | 'done';
 
@@ -30,7 +31,7 @@ export function LearnPage() {
   const ts = stats?.find((x) => x.track === track);
 
   const start = async () => {
-    const r = await nextNewRefs(track, s.batchSize, levels === 'all' ? undefined : [levels]);
+    const r = await nextNewRefs(track, track === 'grammar' ? Math.min(3, s.batchSize) : s.batchSize, levels === 'all' ? undefined : [levels]);
     setRefs(r); setIdx(0); setStage(r.length ? 'lesson' : 'done'); setResult(null);
   };
   const quiz = async () => { stopAudio(); setCards(await introduce(refs)); setStage('quiz'); };
@@ -62,16 +63,19 @@ export function LearnPage() {
         {cur.track === 'vocab' && <VocabInfo v={cur.v} />}
         {cur.track === 'kanji' && <KanjiInfo k={cur.k} />}
         {cur.track === 'kana' && <KanaInfo kana={cur.kana} />}
-        <div className="mt-4 space-y-2">
-          {cur.track !== 'kana' && <MnemonicEditor itemId={cur.id} track={cur.track} level={cur.track === 'vocab' ? cur.v.l : cur.k.l} />}
-          <ItemNotes itemId={cur.id} />
-        </div>
+        {cur.track === 'grammar' && <GrammarLesson g={cur.g} />}
+        {cur.track !== 'grammar' && (
+          <div className="mt-4 space-y-2">
+            {(cur.track === 'vocab' || cur.track === 'kanji') && <MnemonicEditor itemId={cur.id} track={cur.track} level={cur.track === 'vocab' ? cur.v.l : cur.k.l} />}
+            <ItemNotes itemId={cur.id} />
+          </div>
+        )}
         <div className="mt-5 flex justify-between">
           <Button onClick={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0}>← Back</Button>
           {idx < refs.length - 1 ? <Button variant="primary" onClick={() => setIdx(idx + 1)}>Next <Kbd>→</Kbd></Button> : <Button variant="primary" onClick={quiz}>Quiz me on these {refs.length} <Kbd>Enter</Kbd></Button>}
         </div>
       </Card>
-      <p className="mt-3 text-center text-xs text-muted">Read the examples out loud. Tap any word in a sentence to see what it is. Press N to save a sticky note.</p>
+      <p className="mt-3 text-center text-xs text-muted">{cur.track === 'grammar' ? 'Read every example aloud and cover the English first. Each review will quiz you with a different JLPT-style item.' : 'Read the examples out loud.'} Tap any word in a sentence to see what it is. Press N to save a sticky note.</p>
     </div>
   );
 
@@ -88,7 +92,7 @@ export function LearnPage() {
       <PageTitle sub="Each batch is a short lesson followed by your first review. Short-interval cards come back in the same session.">Learn new</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented value={track} onChange={(v) => setParams({ track: v })} options={[{ value: 'vocab', label: 'Vocabulary' }, { value: 'kanji', label: 'Kanji' }, { value: 'kana', label: 'Kana' }]} />
+          <Segmented value={track} onChange={(v) => setParams({ track: v })} options={[{ value: 'vocab', label: 'Vocabulary' }, { value: 'kanji', label: 'Kanji' }, { value: 'grammar', label: 'Grammar' }, { value: 'kana', label: 'Kana' }]} />
           {track !== 'kana' && <Segmented value={levels} onChange={setLevels} options={[{ value: 'all', label: 'Priority order' }, { value: 5, label: 'N5' }, { value: 4, label: 'N4' }, { value: 3, label: 'N3' }]} />}
         </div>
         {ts && (
@@ -104,7 +108,7 @@ export function LearnPage() {
               <LinkButton to="/review" variant="primary">Clear {due} due reviews first</LinkButton>
               <Button variant="ghost" onClick={() => setOverride(true)}>Learn anyway</Button>
             </>
-          ) : <Button variant="primary" size="lg" onClick={start}>Start a batch of {s.batchSize}</Button>}
+          ) : <Button variant="primary" size="lg" onClick={start}>Start a batch of {track === 'grammar' ? Math.min(3, s.batchSize) : s.batchSize}</Button>}
           <span className="text-xs text-muted">Batch size and gating are in Settings.</span>
         </div>
       </Card>

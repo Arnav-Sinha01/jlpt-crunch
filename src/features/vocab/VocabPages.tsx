@@ -11,7 +11,7 @@ import { ItemNotes, MnemonicEditor, VocabInfo } from '../../components/ItemPanel
 import { Button, Card, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
 import { fmtInterval } from '../../srs/scheduler';
 
-export function useStatusMap(track: 'vocab' | 'kanji' | 'kana') {
+export function useStatusMap(track: 'vocab' | 'kanji' | 'kana' | 'grammar') {
   return useLiveQuery(async () => {
     const [cards, prog] = await Promise.all([db.cards.where('track').equals(track).toArray(), db.progress.where('track').equals(track).toArray()]);
     const c = new Map(cards.map((x) => [x.itemId, x])), p = new Map(prog.map((x) => [x.itemId, x]));

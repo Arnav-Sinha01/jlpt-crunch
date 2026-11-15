@@ -3,14 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import * as wanakana from 'wanakana';
 import { useData } from '../data/store';
 import { useUi } from '../lib/current';
-import { GRAMMAR_INDEX } from '../data/grammarIndex';
 import { LevelBadge, cx } from './ui';
 
 interface Hit { key: string; to: string; jp: string; sub: string; level: number; kind: string; score: number }
 
 export function SearchPalette() {
   const { searchOpen, setSearch } = useUi();
-  const { vocab, kanji } = useData();
+  const { vocab, kanji, grammar } = useData();
   const nav = useNavigate();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
@@ -38,12 +37,14 @@ export function SearchPalette() {
       else if (k.on.some((o) => wanakana.toHiragana(o) === kana) || k.kun.some((x) => x.replace(/[.-]/g, '') === kana)) score = 30;
       if (score && k.l >= 3) out.push({ key: 'k' + k.c, to: `/kanji/${encodeURIComponent(k.c)}`, jp: k.c, sub: `${k.m.slice(0, 3).join(', ')} · ${[...k.on.slice(0, 2), ...k.kun.slice(0, 2)].join(' ')}`, level: k.l, kind: 'kanji', score });
     }
-    for (const g of GRAMMAR_INDEX) {
-      const hay = (g.pattern + ' ' + g.meaning).toLowerCase();
-      if (hay.includes(lower) || g.pattern.includes(kana)) out.push({ key: 'g' + g.id, to: `/grammar/${encodeURIComponent(g.id)}`, jp: g.pattern, sub: g.meaning, level: g.level, kind: 'grammar', score: 50 });
+    for (const g of grammar) {
+      const hay = (g.p + ' ' + g.m).toLowerCase();
+      const pat = g.p.replace(/[〜～]/g, '');
+      const score = pat === raw || pat === kana ? 110 : pat.startsWith(raw) || pat.startsWith(kana) ? 75 : hay.includes(lower) || (kana.length > 1 && pat.includes(kana)) ? 45 : 0;
+      if (score) out.push({ key: 'g' + g.id, to: `/grammar/${encodeURIComponent(g.id)}`, jp: g.p, sub: g.m, level: g.l, kind: 'grammar', score });
     }
     return out.sort((a, b) => b.score - a.score).slice(0, 40);
-  }, [q, vocab, kanji]);
+  }, [q, vocab, kanji, grammar]);
 
   if (!searchOpen) return null;
   const go = (h?: Hit) => { if (!h) return; setSearch(false); nav(h.to); };

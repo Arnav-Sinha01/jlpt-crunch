@@ -8,7 +8,7 @@ import { useSettings } from '../../lib/settings';
 import { Badge, Card, LinkButton, Progress, cx } from '../../components/ui';
 import { NOTE_COLORS } from '../../components/NoteQuickAdd';
 
-const TRACK_LABEL: Record<string, { name: string; jp: string }> = { kana: { name: 'Kana', jp: 'かな' }, vocab: { name: 'Vocabulary', jp: '語彙' }, kanji: { name: 'Kanji', jp: '漢字' } };
+const TRACK_LABEL: Record<string, { name: string; jp: string }> = { kana: { name: 'Kana', jp: 'かな' }, vocab: { name: 'Vocabulary', jp: '語彙' }, kanji: { name: 'Kanji', jp: '漢字' }, grammar: { name: 'Grammar', jp: '文法' } };
 const PHASE_COLOR: Record<string, string> = { learn: 'bg-sky-500', consolidate: 'bg-amber-500', taper: 'bg-violet-500', exam: 'bg-accent', after: 'bg-line' };
 
 export function TodayPage() {
@@ -80,7 +80,7 @@ export function TodayPage() {
         </div>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((t) => <TrackCard key={t.track} t={t} gate={gate} />)}
       </div>
 
@@ -88,15 +88,16 @@ export function TodayPage() {
         <Card title="Coverage by level">
           <div className="space-y-3">
             {[5, 4, 3].map((l) => {
-              const v = stats.find((x) => x.track === 'vocab')!.byLevel[l], k = stats.find((x) => x.track === 'kanji')!.byLevel[l];
+              const by = (t: string) => stats.find((x) => x.track === t)?.byLevel[l];
+              const v = by('vocab'), k = by('kanji'), g = by('grammar');
               return (
                 <div key={l}>
-                  <div className="mb-1 flex justify-between text-sm"><span className="font-semibold">N{l}</span><span className="text-muted">vocab {v?.withCard ?? 0}/{v?.total ?? 0} · kanji {k?.withCard ?? 0}/{k?.total ?? 0}</span></div>
-                  <Progress value={(v?.withCard ?? 0) + (k?.withCard ?? 0)} max={(v?.total ?? 0) + (k?.total ?? 0)} color={l === 5 ? 'bg-emerald-500' : l === 4 ? 'bg-sky-500' : 'bg-violet-500'} />
+                  <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-semibold">N{l}</span><span className="text-muted">vocab {v?.withCard ?? 0}/{v?.total ?? 0} · kanji {k?.withCard ?? 0}/{k?.total ?? 0} · grammar {g?.withCard ?? 0}/{g?.total ?? 0}</span></div>
+                  <Progress value={(v?.withCard ?? 0) + (k?.withCard ?? 0) + (g?.withCard ?? 0)} max={(v?.total ?? 0) + (k?.total ?? 0) + (g?.total ?? 0)} color={l === 5 ? 'bg-emerald-500' : l === 4 ? 'bg-sky-500' : 'bg-violet-500'} />
                 </div>
               );
             })}
-            <p className="text-xs text-muted">“Covered” = introduced or swept-known. Grammar, reading, listening and mock tests join this dashboard as each module comes online.</p>
+            <p className="text-xs text-muted">“Covered” = introduced or swept-known. Reading, listening and mock tests join this dashboard as each module comes online.</p>
           </div>
         </Card>
         <Card title="Pinned notes" right={<Link to="/notes" className="text-sm text-accent">all notes →</Link>}>

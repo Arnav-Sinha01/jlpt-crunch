@@ -10,7 +10,8 @@
     "test": "vitest run",
     "fetch-data": "bash pipeline/fetch.sh",
     "build-data": "tsx pipeline/build-data.ts",
-    "validate": "tsx pipeline/validate-content.ts",
+    "build-grammar": "tsx pipeline/build-grammar.ts",
+    "validate": "tsx pipeline/build-grammar.ts",
     "icons": "tsx pipeline/make-icons.ts"
   },
   "dependencies": {
