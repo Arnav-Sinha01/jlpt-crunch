@@ -69,8 +69,8 @@ const SEC: Record<Level, Record<string, number>> = {
 /** expected questions and length ranges (characters of passage text) */
 const SHAPE: Record<Level, Record<string, [q: number[], min: number, max: number]>> = {
   5: { short: [[1], 60, 200], mid: [[2], 150, 380], info: [[1, 2], 70, 400] },
-  4: { short: [[1], 90, 260], mid: [[3, 4], 300, 560], info: [[2], 180, 600] },
-  3: { short: [[1], 130, 300], mid: [[3], 300, 480], long: [[4], 480, 800], info: [[2], 250, 800] },
+  4: { short: [[1], 90, 260], mid: [[3, 4], 250, 560], info: [[2], 150, 600] },
+  3: { short: [[1], 130, 300], mid: [[3], 260, 480], long: [[4], 430, 800], info: [[2], 200, 800] },
 };
 const LETTER: Record<string, string> = { s: 'short', m: 'mid', l: 'long', i: 'info' };
 

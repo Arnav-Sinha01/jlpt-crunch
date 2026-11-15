@@ -61,6 +61,8 @@ export function markFurigana(marked: string): string {
 
 const DAY: Record<string, string> = { 月: 'げつ', 火: 'か', 水: 'すい', 木: 'もく', 金: 'きん', 土: 'ど', 日: 'にち' };
 const DATE: Record<number, string> = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
+/** counters after which 一 becomes いっ (and は-row sounds become ぱ-row) */
+const COUNTER_GEM = new Set(['週間', '週', '冊', '曲', '回', '階', '個', '杯', '本', '分', '歳', '足', '軒', '匹', '着', '通', '泊', '点', '辺', '頭', '歩', '品', '切れ']);
 const isNum = (s?: string) => !!s && /^[0-9０-９]+$/.test(s);
 const num = (s: string) => Number(s.replace(/[０-９]/g, (c) => String(c.charCodeAt(0) - 0xff10)));
 const BOUND = new Set([undefined, '・', '～', '〜', '（', '）', '(', ')', '、', ' ', '　', '/']);
@@ -79,6 +81,14 @@ export function fixReadings(t: Token[], keep = new Set<string>()): Token[] {
     if (s === '何時' && tk[2] === 'いつ') tk[2] = 'なんじ';
     else if (s === '行っ' && tk[2] === 'おこなっ') tk[2] = 'いっ';
     else if (s === '来る' && tk[2] === 'きたる') tk[2] = 'くる';
+    else if (s === '間' && tk[2] === 'ま') tk[2] = 'あいだ';
+    else if (s === '後' && tk[2] === 'のち') tk[2] = 'あと';
+    else if (s === '日本人' && tk[2] === 'にっぽんじん') tk[2] = 'にほんじん';
+    else if (s === '一' && tk[2] === 'いち' && next && COUNTER_GEM.has(next[0])) {
+      // 一週間 いっしゅうかん, 一冊 いっさつ, 一本 いっぽん, 一辺 いっぺん
+      tk[2] = 'いっ';
+      next[2] = next[2].replace(/^[はひふへほ]/, (c) => 'ぱぴぷぺぽ'['はひふへほ'.indexOf(c)]);
+    }
     else if (s === '正しく' && tk[2] === 'まさしく') tk[2] = 'ただしく';
     else if (s === '人' && (prev?.[0] === '一' || prev?.[0] === '二' || (isNum(prev?.[0]) && num(prev[0]) <= 2))) {
       const one = prev[0] === '一' || (isNum(prev[0]) && num(prev[0]) === 1);
