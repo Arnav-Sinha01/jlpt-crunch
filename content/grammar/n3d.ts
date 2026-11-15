@@ -66,7 +66,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'mono-dakara', t: 'A', d: 'もの(だ|です)から|もんだから|もんで|ものですから', p: '〜ものだから / 〜もので', m: 'because (excuse, "I couldn\'t help it")',
+    id: 'mono-dakara', t: 'A', d: 'もの(だ|です)から|もんだから|(?<![どこそあ]ん|よう)(な|た|る|い)(もの|もん)で(。|$)', p: '〜ものだから / 〜もので', m: 'because (excuse, "I couldn\'t help it")',
     f: ['Plain form (な-adj な / N な) + ものだから', 'Casual: もんだから / もんで; polite: ものですから / もので'],
     x: 'Gives a reason as a personal excuse, often in an apology: 電車が遅れたものですから、遅刻してしまいました ("the train was late, you see, so I was late"). It sounds softer than から and suggests the situation was out of your control.',
     h: 'もの = "that\'s just how things were" 🤷, so please understand.',
@@ -87,7 +87,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'toori', t: 'A', d: '(た|る|の)(とおり|通り)|どおり', p: '〜とおり(に) / N + どおり(に)', m: 'as; exactly the way that',
+    id: 'toori', t: 'A', d: '(た|る)(とおり|通り)(に|だ|、|。)|どおり|のとおり', p: '〜とおり(に) / N + どおり(に)', m: 'as; exactly the way that',
     f: ['V-dict / V-た + とおり(に)', 'N の + とおり(に)', 'N + どおり(に) (予定どおり, 思いどおり, 時間どおり)'],
     x: 'Doing something exactly the same way as a model, plan or instruction: 私が言ったとおりにやってください ("do it exactly as I said"). Attached straight to a noun it becomes どおり: 予定どおり ("as planned"), 期待どおり ("as expected").',
     h: '通り = "road". Follow the same road as the model 🛣️.',
@@ -259,7 +259,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'wo-moto-ni', t: 'A', d: 'をもとに|を基に|を元に|をもとにし', p: '〜をもとに(して)', m: 'based on; using … as the basis',
+    id: 'wo-moto-ni', t: 'A', d: 'をもとに|を基に', p: '〜をもとに(して)', m: 'based on; using … as the basis',
     f: ['N + をもとに(して)', 'N + をもとにした + N'],
     x: 'Something is created or decided using X as the source material: 実話をもとに映画を作った ("made a film based on a true story"). X is something concrete to build from: data, an experience, a story, a design.',
     h: 'もと = 基/元 = foundation 🧱. Build on top of X.',
@@ -332,7 +332,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'muke-muki', t: 'A', d: '向け|向き', p: 'N + 向け / N + 向き', m: 'aimed at, made for (向け) / suited to (向き)',
+    id: 'muke-muki', t: 'A', d: '[^にをへ\\s]向け(の|に|だ|で)|[^にをへ\\s]向き(の|だ|で|じゃ|では|な)', p: 'N + 向け / N + 向き', m: 'aimed at, made for (向け) / suited to (向き)',
     f: ['N + 向けの N / 向けに / 向けだ (made for a target)', 'N + 向きの N / 向きだ (suits)', '〜向きではない = not suitable'],
     x: '向け = deliberately made FOR a target: 子ども向けの番組 ("a programme made for children"). 向き = naturally SUITED to someone, whether intended or not: この仕事は若い人向きだ ("this job suits young people"). 向き also means "facing": 南向きの部屋 ("a south-facing room").',
     h: '向け = aimed, an arrow 🎯 at the target. 向き = it fits, like a key that happens to fit the lock 🔑.',
@@ -351,7 +351,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'koto-kara', t: 'B', d: 'ことから', p: '〜ことから', m: 'from the fact that; because (basis for a judgement or a name)',
+    id: 'koto-kara', t: 'B', d: 'ことから(、|[^、。]{0,15}(呼ば|よば|名付|分か|わか|判断|考え|推測))', p: '〜ことから', m: 'from the fact that; because (basis for a judgement or a name)',
     f: ['Plain form (な-adj な・である / N である) + ことから'],
     x: 'Gives the evidence or origin behind a judgement or a name: 道が濡れていることから、夜中に雨が降ったと分かる ("from the wet road, we can tell it rained in the night"). It is often used to explain how something got its name: 形が星に似ていることから、スターフルーツと呼ばれる.',
     h: 'ことから = "from (から) this fact (こと)" → conclusion 🔎.',

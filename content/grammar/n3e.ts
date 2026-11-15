@@ -23,7 +23,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'dasu', t: 'A', d: '(き|し|ち|に|び|み|り|い|え|べ|れ|ぎ|ひ)出(す|した|して|さ)', p: 'V-stem + 出す', m: 'to suddenly start (doing)',
+    id: 'dasu', t: 'A', d: '(降り|泣き|笑い|走り|歩き|動き|怒り|言い|しゃべり|話し|鳴り|書き|騒ぎ|吹き|光り|咲き|流れ|震え|叫び|歌い|踊り)出(す|した|して|しそう)', p: 'V-stem + 出す', m: 'to suddenly start (doing)',
     f: ['V-ます stem + 出す (降り出す, 泣き出す, 笑い出す, 走り出す)'],
     x: 'An action starts suddenly or unexpectedly, often one the speaker doesn\'t control: 急に雨が降り出した ("it suddenly started to rain"); 赤ちゃんが泣き出した ("the baby burst out crying"). It is also used for bringing something out: 取り出す ("take out"), 思い出す ("recall").',
     h: '出す = "put out". The action bursts OUT all of a sudden 💥.',
@@ -43,7 +43,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'kakeru', t: 'S', d: '(き|し|ち|に|び|み|り|い|え|べ|れ|ぎ|け|せ|て|め)かけ(の|た|て|だ|る)', p: 'V-stem + かける / かけの / かけだ', m: 'half-done; about to; started but not finished',
+    id: 'kakeru', t: 'S', d: '(食べ|飲み|読み|書き|やり|言い|作り|死に|忘れ|壊れ|消え|治り|眠り|寝|でき|おぼれ|溺れ|(?<![話こ])し)かけ(の|だ|た|て)', p: 'V-stem + かける / かけの / かけだ', m: 'half-done; about to; started but not finished',
     f: ['V-ます stem + かける (verb)', 'V-ます stem + かけの + N / かけだ'],
     x: 'An action has started but is unfinished: 食べかけのパン ("half-eaten bread"); 読みかけの本 ("a book I\'m partway through"). With instantaneous verbs it means "on the verge of": 死にかけた ("nearly died"); 言いかけてやめた ("started to say something and stopped").',
     h: 'かける = "hanging": the action is left hanging mid-air, like a half-finished bridge 🌉.',
@@ -63,7 +63,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'kiru', t: 'S', d: '(き|し|ち|に|び|み|り|い|え|べ|れ|ぎ|け|せ|て|め)(切|き)(る|った|って|れ)', p: 'V-stem + きる / きれない', m: 'do completely / to the end; can\'t (do) all',
+    id: 'kiru', t: 'S', d: '(い|き|し|ち|び|み|り|え|べ|れ|け|せ|て|め)(きる|きった|きって|きれ(?!い))', p: 'V-stem + きる / きれない', m: 'do completely / to the end; can\'t (do) all',
     f: ['V-ます stem + きる / 切る', 'V-ます stem + きれない = can\'t finish / too many to', 'V-stem + きった + N = total(ly) (疲れきった顔)'],
     x: 'Doing something completely, all the way to the end: マラソンを走りきった ("ran the whole marathon"); 全部食べきった ("ate every last bit"). きれない means you can\'t finish because there is too much: 数えきれないほど ("too many to count"). きった + N = utterly: 疲れきった ("completely exhausted").',
     h: '切る = "cut". Cut through to the very end ✂️, with nothing left.',
@@ -119,7 +119,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'tate', t: 'B', d: '(き|し|ち|に|び|み|り|い|え|べ|れ|げ|け|て|め)たて', p: 'V-stem + たて', m: 'freshly (done); just (made)',
+    id: 'tate', t: 'B', d: '(焼き|でき|生まれ|作り|塗り|とれ|取れ|揚げ|炊き|搾り|淹れ|入社し|入学し|結婚し)たて', p: 'V-stem + たて', m: 'freshly (done); just (made)',
     f: ['V-ます stem + たて(の N / だ)'],
     x: 'Something has only just been done, so it is fresh: 焼きたてのパン ("freshly baked bread"); 生まれたての赤ちゃん ("a newborn baby"). It is used for results that are new and good to experience right now.',
     h: 'たて ≈ "just-made, still steaming" ♨️.',
@@ -158,7 +158,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'me-ish', t: 'B', d: '(早|多|少な|大き|小さ|長|短|強|弱|濃|薄|細|太|高|低|軽|重|広|狭|厚)め', p: 'い-adj stem + め', m: 'a little on the … side; slightly more …',
+    id: 'me-ish', t: 'B', d: '(早|多|少な|大き|小さ|長|短|強|弱|濃|薄|細|太|固|軽|重)め(に|の|で|だ|です)', p: 'い-adj stem + め', m: 'a little on the … side; slightly more …',
     f: ['い-adjective stem + め(に / の N / だ): 早めに, 多め, 大きめの, 少なめ'],
     x: 'Slightly more of a quality than usual, often as a deliberate adjustment: 早めに来てください ("please come a little early"); ご飯は少なめでお願いします ("a smallish portion of rice, please"); 大きめのサイズ ("a slightly large size").',
     h: 'め ≈ a nudge on the dial: a little bit MORE of that quality 🎚️.',
@@ -255,7 +255,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ta-tsumori', t: 'B', d: 'たつもり|だつもり|のつもり|なつもり', p: 'V-た + つもり / 〜つもりで', m: 'believing (wrongly) that one did; as if; with the mindset of',
+    id: 'ta-tsumori', t: 'B', d: '(た|だ)つもり|[一-龯]のつもりで', p: 'V-た + つもり / 〜つもりで', m: 'believing (wrongly) that one did; as if; with the mindset of',
     f: ['V-た + つもり(だ / で)', 'い-adj / な-adj な / N の + つもり', 'Contrast: V-dict + つもり = intention (N5)'],
     x: 'The speaker believes or imagines something that may not match reality: 鍵をかけたつもりだったが、開いていた ("I thought I had locked it, but it was open"). With で it means "in the spirit of, imagining": 旅行したつもりで貯金する ("save the money, imagining you\'d spent it on a trip").',
     h: 'つもり = what you have in mind 🧠. With た, your mind says "done", even if reality disagrees.',
