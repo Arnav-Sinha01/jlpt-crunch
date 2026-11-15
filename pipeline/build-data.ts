@@ -59,6 +59,7 @@ for (const l of [5, 4, 3] as Level[]) {
     const wsFull = ws.map((w) => (tail && !trailingKana(w) && /[一-龯]$/.test(w) ? w + tail : w));
     let w = wsFull[0], r = rs[0];
     if (rs.length > 1 && ws.length === 1) r = rs[rs.length - 1]; // お金持ち [かねもち; おかねもち]
+    if (w === '行く') r = 'いく'; // list gives いく; ゆく — いく is the standard reading
     const alt = [...new Set(wsFull.slice(1))];
     rawVocab0.push({ l, w, r, m: (m0 || '').trim(), ...(alt.length ? { alt } : {}) });
   }
