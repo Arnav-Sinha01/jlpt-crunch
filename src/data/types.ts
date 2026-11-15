@@ -112,8 +112,8 @@ export interface GrammarPoint {
   rank: number;
 }
 
-/** 読解: a run of tokens, underlined (u = 0 plain underline, 1.. numbered ①②) or not */
-export interface RRun { t: Token[]; u?: number }
+/** 読解: a run of tokens, underlined (u = 0 plain underline, 1.. numbered ①②) or not; x = a numbered blank (文章の文法) */
+export interface RRun { t: Token[]; u?: number; x?: number }
 /** one line of a passage: p text, h heading, r right-aligned, li bullet, tr/th table row, note footnote */
 export interface RBlock { k: 'p' | 'h' | 'r' | 'li' | 'tr' | 'th' | 'note'; c: RRun[][]; gap?: 1 }
 export interface RQuestion { q: Token[]; o: Token[][]; why: string } // o[0] is the answer
@@ -127,6 +127,22 @@ export interface Passage {
   qs: RQuestion[];
   en: string;
   /** length in characters and the exam-pace time for it */
+  chars: number;
+  sec: number;
+}
+
+// ---------------------------------------------------------------- 文章の文法 (public/data/bunsho.json)
+export type BunshoTag = 'conj' | 'demo' | 'end' | 'particle' | 'adverb' | 'voice' | 'give' | 'form';
+/** one blank: o[0] is the answer */
+export interface BunshoQ { o: Token[][]; tag: BunshoTag; why: string }
+export interface Bunsho {
+  id: string;
+  l: Level;
+  title: string;
+  /** passage blocks; blanks are runs with x = 1..n */
+  b: RBlock[];
+  qs: BunshoQ[];
+  en: string;
   chars: number;
   sec: number;
 }

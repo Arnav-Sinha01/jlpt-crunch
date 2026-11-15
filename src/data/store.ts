@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AnatomyLesson, GrammarPoint, KanjiEntry, ListenItem, Passage, Sentence, VocabEntry, VocabQData } from './types';
+import type { AnatomyLesson, Bunsho, GrammarPoint, KanjiEntry, ListenItem, Passage, Sentence, VocabEntry, VocabQData } from './types';
 import { KANA, type KanaItem } from './kana';
 
 const base = import.meta.env.BASE_URL;
@@ -22,11 +22,13 @@ interface DataState {
   vocabq?: VocabQData;
   reading?: Passage[];
   listening?: ListenItem[];
+  bunsho?: Bunsho[];
   load: () => Promise<void>;
   loadAnatomy: () => Promise<AnatomyLesson[]>;
   loadVocabQ: () => Promise<VocabQData>;
   loadReading: () => Promise<Passage[]>;
   loadListening: () => Promise<ListenItem[]>;
+  loadBunsho: () => Promise<Bunsho[]>;
   loadSentences: () => Promise<Map<number, Sentence>>;
   loadGrammarSentences: () => Promise<Map<number, Sentence>>;
 }
@@ -37,6 +39,7 @@ let anatomyPromise: Promise<AnatomyLesson[]> | undefined;
 let vocabqPromise: Promise<VocabQData> | undefined;
 let readingPromise: Promise<Passage[]> | undefined;
 let listeningPromise: Promise<ListenItem[]> | undefined;
+let bunshoPromise: Promise<Bunsho[]> | undefined;
 
 export const useData = create<DataState>((set, get) => ({
   ready: false,
@@ -116,6 +119,15 @@ export const useData = create<DataState>((set, get) => ({
     }
     return listeningPromise;
   },
+  loadBunsho() {
+    if (!bunshoPromise) {
+      bunshoPromise = fetch(dataUrl('bunsho.json'))
+        .then((r) => r.json() as Promise<Bunsho[]>)
+        .then((d) => { set({ bunsho: d }); return d; })
+        .catch((e) => { bunshoPromise = undefined; throw e; });
+    }
+    return bunshoPromise;
+  },
   loadReading() {
     if (!readingPromise) {
       readingPromise = fetch(dataUrl('reading.json'))
@@ -172,6 +184,7 @@ export const extraWordId = (w: string, r: string) => `w:${w}|${r}`;
 export function itemLabel(itemId: string): string {
   if (itemId.startsWith('w:')) { const [w, r] = itemId.slice(2).split('|'); return w === r ? w : `${w}（${r}）`; }
   if (itemId.startsWith('r:')) { const p = useData.getState().reading?.find((x) => x.id === itemId.slice(2)); return p ? `読解 N${p.l}: ${p.title}` : `読解 ${itemId.slice(2)}`; }
+  if (itemId.startsWith('b:')) { const p = useData.getState().bunsho?.find((x) => x.id === itemId.slice(2)); return p ? `文章の文法 N${p.l}: ${p.title}` : `文章の文法 ${itemId.slice(2)}`; }
   if (itemId.startsWith('l:')) { const id = itemId.slice(2); return `聴解 N${id[1]} ${LISTEN_KIND_JP[LISTEN_LETTER[id[3]]] ?? ''} ${Number(id.slice(4))}`; }
   if (itemId.startsWith('a:')) return `${useData.getState().anatomy?.find((l) => l.id === itemId.slice(2))?.title ?? itemId.slice(2)} (sentence anatomy)`;
   const r = resolveItem(itemId);
@@ -189,6 +202,7 @@ export function itemHref(itemId: string): string {
   if (itemId.startsWith('a:')) return `/anatomy/${itemId.slice(2)}`;
   if (itemId.startsWith('r:')) return `/practice/reading/${itemId.slice(2)}`;
   if (itemId.startsWith('l:')) return `/practice/listening/${itemId.slice(2)}`;
+  if (itemId.startsWith('b:')) return `/practice/bunsho/${itemId.slice(2)}`;
   if (itemId.startsWith('w:')) return `/practice/vocab?set=weak&l=0`;
   return `/vocab/${itemId}`;
 }

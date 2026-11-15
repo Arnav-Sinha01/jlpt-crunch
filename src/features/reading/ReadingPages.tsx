@@ -111,12 +111,14 @@ export function Words({ t, onPick, exam }: { t: Token[]; onPick: (t: Token) => v
     : <TokenView key={i} t={tk} onPick={onPick} plain hideRt={!exam && furi === 'smart' && hasKanji(tk[0]) && hide(tk[0], tk[2], tk[1])} />))}</>;
 }
 
-function Runs({ runs, onPick, exam }: { runs: RRun[]; onPick: (t: Token) => void; exam: boolean }) {
-  return <>{runs.map((r, i) => (r.u === undefined ? <Words key={i} t={r.t} onPick={onPick} exam={exam} />
+/** renders a numbered blank (文章の文法) */
+export type BlankFn = (n: number) => JSX.Element;
+function Runs({ runs, onPick, exam, blank }: { runs: RRun[]; onPick: (t: Token) => void; exam: boolean; blank?: BlankFn }) {
+  return <>{runs.map((r, i) => (r.x ? <span key={i}>{blank?.(r.x) ?? `（${r.x}）`}</span> : r.u === undefined ? <Words key={i} t={r.t} onPick={onPick} exam={exam} />
     : <span key={i}>{r.u ? <span className="mr-0.5 font-sans text-sm">{CIRCLED[r.u - 1]}</span> : null}<span className="underline decoration-1 underline-offset-[7px]"><Words t={r.t} onPick={onPick} exam={exam} /></span></span>))}</>;
 }
 
-function Blocks({ b, onPick, exam }: { b: RBlock[]; onPick: (t: Token) => void; exam: boolean }) {
+export function Blocks({ b, onPick, exam, blank }: { b: RBlock[]; onPick: (t: Token) => void; exam: boolean; blank?: BlankFn }) {
   const out: JSX.Element[] = [];
   for (let i = 0; i < b.length; i++) {
     const blk = b[i];
@@ -130,7 +132,7 @@ function Blocks({ b, onPick, exam }: { b: RBlock[]; onPick: (t: Token) => void; 
             <tbody>
               {rows.map((r, ri) => (
                 <tr key={ri} className={r.k === 'th' ? 'bg-panel2 font-semibold' : ''}>
-                  {r.c.map((cell, ci) => <td key={ci} className={cx('border border-line px-2 py-1 align-top leading-[1.9]', cell.reduce((n, x) => n + plainT(x.t).length, 0) <= 12 && 'whitespace-nowrap')}><Runs runs={cell} onPick={onPick} exam={exam} /></td>)}
+                  {r.c.map((cell, ci) => <td key={ci} className={cx('border border-line px-2 py-1 align-top leading-[1.9]', cell.reduce((n, x) => n + plainT(x.t).length, 0) <= 12 && 'whitespace-nowrap')}><Runs runs={cell} onPick={onPick} exam={exam} blank={blank} /></td>)}
                 </tr>
               ))}
             </tbody>
@@ -141,7 +143,7 @@ function Blocks({ b, onPick, exam }: { b: RBlock[]; onPick: (t: Token) => void; 
     }
     const c = blk.c[0];
     const cls = cx(blk.gap && 'mt-4', blk.k === 'h' && 'text-center font-semibold', blk.k === 'r' && 'text-right', blk.k === 'note' && 'text-[0.8em] text-muted', blk.k === 'li' && 'pl-4 -indent-4');
-    out.push(<p key={i} className={cls}>{blk.k === 'li' && <span className="mr-1">・</span>}<Runs runs={c} onPick={onPick} exam={exam} /></p>);
+    out.push(<p key={i} className={cls}>{blk.k === 'li' && <span className="mr-1">・</span>}<Runs runs={c} onPick={onPick} exam={exam} blank={blank} /></p>);
   }
   return <>{out}</>;
 }

@@ -9,7 +9,7 @@ import { useSettings } from '../../lib/settings';
 import { Badge, Card, LinkButton, Progress, cx } from '../../components/ui';
 import { NOTE_COLORS } from '../../components/NoteQuickAdd';
 import { deckCounts } from '../sweep/SweepPage';
-import { LISTENING_TOTAL, READING_TOTAL } from '../../data/practiceCounts';
+import { LISTENING_TOTAL, PASSAGE_GRAMMAR_TOTAL, READING_TOTAL } from '../../data/practiceCounts';
 
 export type Area = 'kana' | 'vocab' | 'kanji' | 'grammar' | 'reading' | 'listening';
 export const AREAS: Record<Area, { name: string; jp: string }> = {
@@ -38,16 +38,17 @@ export function TodayPage() {
   const { s, set } = useSettings();
   const stats = useLiveQuery(() => trackStats(), [s.examDate, s.newCutoff]);
   const x = useLiveQuery(async () => {
-    const [daily, reviewsToday, rs, ls, mistakes, decks, pinned] = await Promise.all([
+    const [daily, reviewsToday, rs, ls, bs, mistakes, decks, pinned] = await Promise.all([
       db.daily.get(dayKey()),
       db.reviews.where('day').equals(dayKey()).count(),
       db.settings.get('readingStats'),
       db.settings.get('listeningStats'),
+      db.settings.get('bunshoStats'),
       db.mistakes.count(),
       deckCounts(),
       db.notes.where('pinned').equals(1).reverse().sortBy('updatedAt'),
     ]);
-    return { daily, reviewsToday, reading: (rs?.value ?? {}) as PStat, listening: (ls?.value ?? {}) as PStat, mistakes, decks, pinned };
+    return { daily, reviewsToday, reading: (rs?.value ?? {}) as PStat, listening: (ls?.value ?? {}) as PStat, bunsho: (bs?.value ?? {}) as PStat, mistakes, decks, pinned };
   }, []);
   const d = planDates();
   const phase = phaseOf(d);
@@ -182,7 +183,7 @@ export function TodayPage() {
         )}
       </Card>
 
-      <Priorities stats={stats} reading={x.reading} listening={x.listening} decks={deckPct} phase={phase} />
+      <Priorities stats={stats} reading={x.reading} listening={x.listening} bunsho={x.bunsho} decks={deckPct} phase={phase} />
 
       {x.pinned && x.pinned.length > 0 && (
         <Card title="Pinned notes" right={<Link to="/notes" className="text-sm text-accent">all notes →</Link>}>
@@ -227,7 +228,7 @@ function PlanRow({ n, title, jp, line, actions, done, dim, progress }: { n: numb
   );
 }
 
-function Priorities({ stats, reading, listening, decks, phase }: { stats: TrackStats[]; reading: PStat; listening: PStat; decks: (k: string[]) => { done: number; total: number; ok: boolean }; phase: string }) {
+function Priorities({ stats, reading, listening, bunsho, decks, phase }: { stats: TrackStats[]; reading: PStat; listening: PStat; bunsho: PStat; decks: (k: string[]) => { done: number; total: number; ok: boolean }; phase: string }) {
   const lv = (t: string, l: number) => stats.find((y) => y.track === t)?.byLevel[l] ?? { total: 0, withCard: 0 };
   const lvl = (m: PStat, l: number) => Object.keys(m).filter((id) => id.startsWith(`n${l}-`)).length;
   const found = decks(['v5', 'k5', 'g5', 'v4', 'k4', 'g4']);
@@ -238,6 +239,7 @@ function Priorities({ stats, reading, listening, decks, phase }: { stats: TrackS
     { title: 'Listening', why: 'A third of your score with its own 19-point minimum, and your ear improves slowly: a little every day beats a lot at the end.', done: lvl(listening, 3), total: LISTENING_TOTAL[3], to: '/practice/listening', w: 1 },
     { title: 'Reading', why: 'Only 16 questions share 60 points, so each is worth roughly four vocab questions. Practise at exam pace.', done: lvl(reading, 3), total: READING_TOTAL[3], to: '/practice/reading', w: 0.95 },
     { title: 'N3 grammar', why: '22 questions. Learn the ★S-tier points first: they come up most often.', done: lv('grammar', 3).withCard, total: lv('grammar', 3).total, to: '/learn?track=grammar', w: 0.9 },
+    { title: 'Passage grammar', why: '4 questions where a blank only makes sense from the whole text. A few passages teach the patterns: linking words, こそあ, endings.', done: lvl(bunsho, 3), total: PASSAGE_GRAMMAR_TOTAL[3], to: '/practice/bunsho', w: 0.55 },
     { title: 'N3 vocabulary', why: '35 questions, and every reading and listening question depends on words. Taught most frequent first.', done: lv('vocab', 3).withCard, total: lv('vocab', 3).total, to: '/learn?track=vocab', w: 0.9 },
     { title: 'N3 kanji', why: '14 of the vocab questions test kanji readings and spellings. Learn them through the words that use them.', done: lv('kanji', 3).withCard, total: lv('kanji', 3).total, to: '/learn?track=kanji', w: 0.6 },
     ...(phase === 'consolidate' ? [{ title: 'Mock tests', why: 'Timed full tests show which section is closest to the 19-point line. Fix that section first.', done: 0, total: 1, to: '/practice/mock', w: 1.5 }] : []),

@@ -50,6 +50,8 @@ export function GrammarHome() {
           <Link className="text-accent hover:underline" to={`/grammar/practice?l=${level}`}>Quiz all N{level} ({lv.reduce((a, g) => a + g.q.length, 0)} items)</Link>
           <span>·</span>
           <Link className="text-accent hover:underline" to={`/grammar/practice?l=${level}&set=started`}>Quiz only what I've started</Link>
+          <span>·</span>
+          <Link className="text-accent hover:underline" to="/practice/bunsho">Passage grammar 文章の文法</Link>
         </div>
       </Card>
       {!lv.length && <Card><p className="text-muted">N{level} grammar content is being written; check back after the next update.</p></Card>}

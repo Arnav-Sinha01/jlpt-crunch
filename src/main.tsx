@@ -30,6 +30,7 @@ import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/gram
 
 import { StudyHome } from './features/study/StudyHome';
 import { ListeningHome, ListeningItemPage, ListeningPlay } from './features/listening/ListeningPages';
+import { BunshoHome, BunshoPassage } from './features/grammar/BunshoPages';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -65,6 +66,8 @@ const router = createBrowserRouter([
       { path: 'practice/listening', element: <ListeningHome /> },
       { path: 'practice/listening/play', element: <ListeningPlay /> },
       { path: 'practice/listening/:id', element: <ListeningItemPage /> },
+      { path: 'practice/bunsho', element: <BunshoHome /> },
+      { path: 'practice/bunsho/:id', element: <BunshoPassage /> },
       { path: 'practice/reading', element: <ReadingHome /> },
       { path: 'practice/reading/:id', element: <ReadingPassage /> },
       { path: 'mistakes', element: <MistakesPage /> },
