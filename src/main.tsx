@@ -31,6 +31,7 @@ import { StudyHome } from './features/study/StudyHome';
 import { ListeningHome, ListeningItemPage, ListeningPlay } from './features/listening/ListeningPages';
 import { BunshoHome, BunshoPassage } from './features/grammar/BunshoPages';
 import { MockHome, MockReport, MockRun } from './features/mock/MockPages';
+import { CheatSheetPage } from './features/cheatsheets/CheatSheetPage';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -76,6 +77,8 @@ const router = createBrowserRouter([
       { path: 'mistakes', element: <MistakesPage /> },
       { path: 'mistakes/drill', element: <PairDrill /> },
       { path: 'practice/*', element: <Navigate to="/practice" replace /> },
+      { path: 'cheatsheets', element: <CheatSheetPage /> },
+      { path: 'cheatsheets/:l', element: <CheatSheetPage /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },
       { path: 'guide', element: <GuidePage /> },

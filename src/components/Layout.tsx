@@ -87,7 +87,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh">
-      <nav className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-panel p-3 md:flex scrollbar-thin">
+      <nav className="sticky top-0 hidden h-dvh w-60 shrink-0 print:!hidden flex-col gap-1 overflow-y-auto border-r border-line bg-panel p-3 md:flex scrollbar-thin">
         <div className="mb-3 flex items-center gap-2 px-2">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-8 w-8" alt="" />
           <div><div className="font-bold leading-tight">JLPT Crunch</div><div className="text-xs text-muted">{left >= 0 ? `${left} days to the exam` : 'exam passed'}</div></div>
@@ -104,11 +104,11 @@ export function Layout() {
           <SyncBadge />
         </div>
       </nav>
-      <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-8 md:pb-10 md:pt-6">
+      <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-8 md:pb-10 md:pt-6 print:p-0">
         <div className="mx-auto max-w-5xl"><Outlet /></div>
       </main>
       {/* mobile bottom bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t print:!hidden border-line bg-panel/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {MOBILE_NAV.map((n) => <NavItem key={n.to} {...n} compact />)}
         <button onClick={() => setMore((x) => !x)} className="flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] text-muted"><span className="text-lg leading-none">☰</span>More</button>
       </nav>

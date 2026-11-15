@@ -72,3 +72,14 @@ ruby rt { font-size: 0.5em; color: var(--c-muted); font-weight: 400; }
   nav, .no-print { display: none !important; }
   body { background: white; color: black; }
 }
+
+/* printing (cheat sheets): always light, no app chrome, no split tables */
+@media print {
+  :root, :root.dark {
+    --c-bg: #ffffff; --c-panel: #ffffff; --c-panel2: #f1f1f1; --c-ink: #000000; --c-muted: #444444; --c-line: #bbbbbb; --c-accent: #9b1c1c;
+    color-scheme: light;
+  }
+  @page { margin: 12mm; }
+  body { font-size: 11px; }
+  .print-avoid { break-inside: avoid; }
+}
