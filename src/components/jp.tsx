@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { alignFurigana, morae, pitchPattern, PITCH_NAMES, toHira, hasKanji } from '../lang/jp';
 import { useSettings } from '../lib/settings';
+import { useHideReading, type FuriMode } from '../lib/known';
 import { playWord, speak } from '../lang/tts';
 import { useData, dataUrl } from '../data/store';
 import type { Sentence, Token, VocabEntry } from '../data/types';
@@ -9,13 +10,15 @@ import { POS_LABEL } from '../data/types';
 import { cx } from './ui';
 
 /** Word with furigana aligned over kanji only. `mode` overrides the global furigana setting. */
-export function Furi({ w, r, mode, className }: { w: string; r: string; mode?: 'always' | 'hover' | 'never'; className?: string }) {
+export function Furi({ w, r, mode, className }: { w: string; r: string; mode?: FuriMode; className?: string }) {
   const global = useSettings((s) => s.s.furigana);
   const m = mode ?? global;
+  const hideReading = useHideReading(m);
   const [show, setShow] = useState(false);
   const segs = alignFurigana(w, r);
+  const off = m === 'smart' && hideReading(w, r);
   return (
-    <span className={cx('jp', m === 'never' && 'furi-never', m === 'hover' && 'furi-hover', className)} onClick={() => m === 'hover' && setShow((x) => !x)}>
+    <span className={cx('jp', m === 'never' && 'furi-never', (m === 'hover' || off) && 'furi-hover', className)} onClick={() => (m === 'hover' || off) && setShow((x) => !x)}>
       {segs.map((s, i) => s.rt ? <ruby key={i} className={show ? 'show-rt' : ''}>{s.text}<rt>{s.rt}</rt></ruby> : <span key={i}>{s.text}</span>)}
     </span>
   );
@@ -65,11 +68,11 @@ const POS_COLOR: Record<string, string> = {
   prt: 'text-sky-600 dark:text-sky-300', aux: 'text-violet-600 dark:text-violet-300', conj: 'text-orange-600 dark:text-orange-300',
 };
 
-function TokenView({ t, onPick, highlight }: { t: Token; onPick: (t: Token) => void; highlight?: boolean }) {
+function TokenView({ t, onPick, highlight, hideRt }: { t: Token; onPick: (t: Token) => void; highlight?: boolean; hideRt?: boolean }) {
   const [surf, , read, pos] = t;
   const segs = hasKanji(surf) ? alignFurigana(surf, read) : [{ text: surf }];
   return (
-    <span onClick={(e) => { e.stopPropagation(); onPick(t); }} className={cx('cursor-pointer rounded px-[1px] hover:bg-panel2', POS_COLOR[pos], highlight && 'bg-accent/15 underline decoration-accent decoration-2 underline-offset-4')}>
+    <span onClick={(e) => { e.stopPropagation(); onPick(t); }} className={cx('cursor-pointer rounded px-[1px] hover:bg-panel2', POS_COLOR[pos], highlight && 'bg-accent/15 underline decoration-accent decoration-2 underline-offset-4', hideRt && 'rt-off')}>
       {segs.map((s, i) => (s.rt ? <ruby key={i}>{s.text}<rt>{s.rt}</rt></ruby> : <span key={i}>{s.text}</span>))}
     </span>
   );
@@ -78,6 +81,7 @@ function TokenView({ t, onPick, highlight }: { t: Token; onPick: (t: Token) => v
 /** Sentence with tappable tokens (dictionary form, reading, part of speech) and hidden translation. */
 export function SentenceView({ s, highlightWord, showEnglish = false, big = false }: { s: Sentence; highlightWord?: VocabEntry; showEnglish?: boolean; big?: boolean }) {
   const furi = useSettings((x) => x.s.furigana);
+  const hideReading = useHideReading();
   const [en, setEn] = useState(showEnglish);
   const [pick, setPick] = useState<Token | null>(null);
   const byForm = useData((d) => d.vocabByForm);
@@ -87,7 +91,7 @@ export function SentenceView({ s, highlightWord, showEnglish = false, big = fals
     <div className="rounded-lg border border-line bg-panel2/50 p-3">
       <div className="flex items-start gap-2">
         <div className={cx('jp flex-1 leading-[2.2]', big ? 'text-2xl' : 'text-lg', furi === 'never' && 'furi-never', furi === 'hover' && 'furi-hover')}>
-          {s.t.map((t, i) => <TokenView key={i} t={t} onPick={setPick} highlight={!!hlForms && (hlForms.has(t[1]) || hlForms.has(t[0]))} />)}
+          {s.t.map((t, i) => <TokenView key={i} t={t} onPick={setPick} highlight={!!hlForms && (hlForms.has(t[1]) || hlForms.has(t[0]))} hideRt={furi === 'smart' && hasKanji(t[0]) && hideReading(t[0], t[2], t[1])} />)}
         </div>
         <AudioBtn text={s.j} />
       </div>
@@ -152,7 +156,7 @@ export function StrokeOrder({ ch, size = 160, autoplay = true }: { ch: string; s
 }
 
 /** Headline form of a vocab item: usually-kana words show kana first. */
-export function WordHead({ v, size = 'text-5xl', furi }: { v: VocabEntry; size?: string; furi?: 'always' | 'hover' | 'never' }) {
+export function WordHead({ v, size = 'text-5xl', furi }: { v: VocabEntry; size?: string; furi?: FuriMode }) {
   const kanaFirst = !!v.uk && hasKanji(v.w);
   return (
     <div className="flex flex-col items-center">

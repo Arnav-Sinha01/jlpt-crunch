@@ -6,7 +6,7 @@ export interface Settings {
   newCutoff: string; // last day to introduce new items
   dailyMinutes: number; // time budget for feasibility forecast
   typeReadings: boolean; // type the reading on vocab cards
-  furigana: 'always' | 'hover' | 'never';
+  furigana: 'smart' | 'always' | 'hover' | 'never';
   jpFont: 'sans' | 'serif' | 'hand';
   theme: 'system' | 'dark' | 'light';
   ttsVoice: string; // voiceURI
@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   newCutoff: '2026-12-03',
   dailyMinutes: 360,
   typeReadings: true,
-  furigana: 'hover',
+  furigana: 'smart',
   jpFont: 'sans',
   theme: 'system',
   ttsVoice: '',

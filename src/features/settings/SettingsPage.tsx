@@ -55,8 +55,8 @@ export function SettingsPage() {
         <Row label="Type readings on vocab cards" hint="Type the kana reading (romaji converts automatically) before you see the answer. This is checked automatically and trains 漢字読み.">
           <input type="checkbox" checked={s.typeReadings} onChange={(e) => set('typeReadings', e.target.checked)} className="h-5 w-5" />
         </Row>
-        <Row label="Furigana in sentences" hint="Hover/tap mode hides readings until you tap; this is best for building reading ability.">
-          <Segmented value={s.furigana} onChange={(v) => set('furigana', v)} options={[{ value: 'always', label: 'Always' }, { value: 'hover', label: 'Tap to show' }, { value: 'never', label: 'Never' }]} />
+        <Row label="Furigana (readings over kanji)" hint="Smart (recommended): readings show on words you haven’t learned yet and disappear once a word graduates in your reviews (tap to peek). You get help where you need it, and no crutch on words you’re supposed to know, just like the exam. Review cards always hide the reading of the word being tested.">
+          <Segmented value={s.furigana} onChange={(v) => set('furigana', v)} options={[{ value: 'smart', label: 'Smart' }, { value: 'always', label: 'Always' }, { value: 'hover', label: 'Tap to show' }, { value: 'never', label: 'Never' }]} />
         </Row>
         <Row label="Japanese font" hint="Practise with serif (明朝): the printed exam uses a Mincho-style font.">
           <Segmented value={s.jpFont} onChange={(v) => set('jpFont', v)} options={[{ value: 'sans', label: 'ゴシック' }, { value: 'serif', label: '明朝' }, { value: 'hand', label: '手書き風' }]} />

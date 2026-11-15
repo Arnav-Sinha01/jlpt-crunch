@@ -7,6 +7,7 @@ import { Layout } from './components/Layout';
 import { useData } from './data/store';
 import { useSettings } from './lib/settings';
 import { useActivityTimer } from './lib/activity';
+import { useKnownSync } from './lib/known';
 import { TodayPage } from './features/today/TodayPage';
 import { ReviewPage } from './features/review/ReviewPage';
 import { LearnPage } from './features/learn/LearnPage';
@@ -53,6 +54,7 @@ function App() {
   const { ready, error, load } = useData();
   const settings = useSettings();
   useActivityTimer();
+  useKnownSync();
   useEffect(() => { void settings.load(); void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const root = document.documentElement;

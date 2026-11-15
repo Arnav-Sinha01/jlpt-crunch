@@ -5,6 +5,7 @@ import { grammarItemId, useData } from '../../data/store';
 import { db } from '../../db/db';
 import { useSettings } from '../../lib/settings';
 import { isTyping } from '../../lib/current';
+import { useHideReading, type FuriMode } from '../../lib/known';
 import { parseMarks, stripMarks } from '../../lang/jp';
 import { SentenceView } from '../../components/jp';
 import { ItemNotes, MnemonicEditor } from '../../components/ItemPanels';
@@ -22,13 +23,16 @@ export function TierBadge({ t }: { t: string }) {
 }
 
 /** Renders authored text with {漢字|よみ} furigana markup, honouring the furigana setting. */
-export function Marked({ text, className, furi }: { text: string; className?: string; furi?: 'always' | 'hover' | 'never' }) {
+export function Marked({ text, className, furi }: { text: string; className?: string; furi?: FuriMode }) {
   const global = useSettings((s) => s.s.furigana);
   const m = furi ?? global;
+  const hideReading = useHideReading(m);
   const [show, setShow] = useState(false);
   return (
-    <span className={cx('jp', m === 'never' && 'furi-never', m === 'hover' && 'furi-hover', className)} onClick={() => m === 'hover' && setShow((x) => !x)}>
-      {parseMarks(text).map((s, i) => (s.rt ? <ruby key={i} className={show ? 'show-rt' : ''}>{s.text}<rt>{s.rt}</rt></ruby> : <span key={i}>{s.text}</span>))}
+    <span className={cx('jp', m === 'never' && 'furi-never', m === 'hover' && 'furi-hover', className)} onClick={() => m !== 'always' && m !== 'never' && setShow((x) => !x)}>
+      {parseMarks(text).map((s, i) => (s.rt
+        ? <ruby key={i} className={cx(show && 'show-rt', m === 'smart' && hideReading(s.text, s.rt) && 'rt-off')}>{s.text}<rt>{s.rt}</rt></ruby>
+        : <span key={i}>{s.text}</span>))}
     </span>
   );
 }
