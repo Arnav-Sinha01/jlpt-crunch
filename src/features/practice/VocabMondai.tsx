@@ -39,7 +39,7 @@ function reshuffle(q: MondaiQ): Q {
 }
 
 /** Tokens with readings, hidden on known words in smart mode, or none at all in exam style. */
-function Toks({ t, exam }: { t: Token[]; exam: boolean }) {
+export function Toks({ t, exam }: { t: Token[]; exam: boolean }) {
   const furi = useSettings((s) => s.s.furigana);
   const hide = useHideReading();
   return (
@@ -74,7 +74,7 @@ export function VocabMondai() {
   const exam = params.get('furi') === 'off';
   const stats = useLiveQuery(async () => ((await db.settings.get(STATS_KEY))?.value ?? {}) as Stats, [], {} as Stats);
   const flags = useLiveQuery(async () => new Set(((await db.settings.get(FLAGS_KEY))?.value ?? []) as string[]), [], new Set<string>());
-  const weakIds = useLiveQuery(async () => new Set((await db.mistakes.where('track').equals('vocab').toArray()).map((m) => m.itemId)), [], new Set<string>());
+  const weakIds = useLiveQuery(async () => new Set((await db.mistakes.where('track').equals('vocab').toArray()).filter((m) => !m.resolved).map((m) => m.itemId)), [], new Set<string>());
 
   const data: MondaiData | null = useMemo(() => {
     if (!sentences || !vocab.length) return null;
@@ -121,7 +121,7 @@ export function VocabMondai() {
       setMisses((m) => [...m, q]);
       const o = q.options[i];
       const marked = q.before.map((t) => t[0]).join('') + `【${q.kind === 'hyouki' ? q.target.reading : q.target.surface}】` + q.after.map((t) => t[0]).join('');
-      void db.mistakes.add({ itemId: q.v.id, track: 'vocab', kind: `mondai-${q.kind}`, prompt: marked, chosen: o.text, correct: q.options[q.answer].text, chosenId: o.vocabId, why: o.why, ts: Date.now() });
+      void db.mistakes.add({ itemId: q.v.id, track: 'vocab', kind: `mondai-${q.kind}`, prompt: marked, chosen: o.text, correct: q.options[q.answer].text, chosenId: o.vocabId, why: o.why, kanjiPair: o.kanji, ts: Date.now() });
     }
     void (async () => {
       const cur = ((await db.settings.get(STATS_KEY))?.value ?? {}) as Stats;

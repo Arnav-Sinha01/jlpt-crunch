@@ -19,7 +19,14 @@ export const MONDAI_INFO: Record<MondaiKind, { jp: string; title: string; instr:
   bunmyaku: { jp: '文脈規定', title: 'Context', instr: '（　　）に入れるのに最もよいものを、１・２・３・４から一つえらびなさい。', en: 'Choose the word that fits the blank.' },
 };
 
-export interface Opt { text: string; why?: string; vocabId?: string }
+export interface Opt {
+  text: string;
+  why?: string;
+  /** the real word this option is, when it is one (for confusion pairs) */
+  vocabId?: string;
+  /** 表記: [kanji in the answer, kanji swapped in] */
+  kanji?: [string, string];
+}
 export interface MondaiQ {
   kind: MondaiKind;
   v: VocabEntry;
@@ -134,7 +141,7 @@ export function hyoukiDistractors(surface: string, reading: string, v: VocabEntr
       if (!kk || kk.l < 1 || !kk.m.length || to === c) return; // never unlisted / meaning-less kanji
       const s = [...chars]; s[i] = to;
       // N5–N2 kanji make believable distractors; N1 ones only as a last resort
-      (weak || kk.l < 2 ? spare : cands).push({ text: s.join(''), why: `${why} (${to} = ${kk.m[0]})` });
+      (weak || kk.l < 2 ? spare : cands).push({ text: s.join(''), why: `${why} (${to} = ${kk.m[0]})`, kanji: [c, to] });
     };
     for (const x of k?.look ?? []) swap(x, `${x} looks like ${c}`);
     for (const x of k?.fam ?? []) {
@@ -160,7 +167,7 @@ export function hyoukiDistractors(surface: string, reading: string, v: VocabEntr
 
 // ---------------------------------------------------------------- locating the word in a sentence
 
-const kindOf = (v: VocabEntry): 'verb' | 'i-adj' | 'na-adj' | 'noun' | 'adv' | 'other' => {
+export const kindOf = (v: VocabEntry): 'verb' | 'i-adj' | 'na-adj' | 'noun' | 'adv' | 'other' => {
   const p = v.p ?? [];
   if (p.some((x) => /^v[15k]|^vs-[is]$/.test(x))) return 'verb';
   if (p.includes('adj-i') || p.includes('adj-ix')) return 'i-adj';
@@ -275,7 +282,7 @@ export function indexMondaiData(vocab: VocabEntry[], kanji: KanjiEntry[]): Pick<
   return { byReading, studyKanjiByOn };
 }
 
-function pickSentence(v: VocabEntry, sentences: Map<number, Sentence>, cloze: boolean): { s: Sentence; loc: Located } | null {
+export function pickSentence(v: VocabEntry, sentences: Map<number, Sentence>, cloze: boolean): { s: Sentence; loc: Located } | null {
   for (const id of shuffle(v.s ?? [])) {
     const s = sentences.get(id);
     if (!s || s.j.length > 45) continue;
@@ -291,6 +298,21 @@ function pickSentence(v: VocabEntry, sentences: Map<number, Sentence>, cloze: bo
   }
   return null;
 }
+
+/** The word as it would appear in a slot: conjugated like the original for verbs and i-adjectives. */
+export function fillSlot(x: VocabEntry, kind: ReturnType<typeof kindOf>, slot: Located['slot']): string | null {
+  let text: string | null;
+  if (kind === 'verb' || kind === 'i-adj') {
+    if (!slot || kindOf(x) !== kind) return null;
+    const c = toConjugable(x);
+    const res = c && conjugate(c, slot.f);
+    if (!res) return null;
+    text = slot.trim && res.w.endsWith(slot.trim) ? res.w.slice(0, -slot.trim.length) : res.w;
+  } else text = (x.uk ? x.r : x.w).replace(/[～〜]/g, '');
+  return text && !/[（(;]/.test(text) ? text : null;
+}
+
+export const wordGloss = (x: VocabEntry) => `${x.w}${x.uk || x.w === x.r ? '' : '（' + x.r + '）'} = ${x.m}`;
 
 /** Build one question of the given kind for a word, or null if the word doesn't suit that question type. */
 export function buildMondai(kind: MondaiKind, v: VocabEntry, d: MondaiData): MondaiQ | null {
@@ -329,17 +351,10 @@ export function buildMondai(kind: MondaiKind, v: VocabEntry, d: MondaiData): Mon
     for (const x of shuffle(pool).slice(0, 60)) {
       if (wrong.length >= 3) break;
       if (fitsToo(x)) continue;
-      let text: string | null = null;
-      if (slot && (kind2 === 'verb' || kind2 === 'i-adj')) {
-        const c = toConjugable(x);
-        const res = c && conjugate(c, slot.f);
-        if (!res) continue;
-        text = slot.trim && res.w.endsWith(slot.trim) ? res.w.slice(0, -slot.trim.length) : res.w;
-      } else if (kind2 === 'verb' || kind2 === 'i-adj') continue;
-      else text = (x.uk ? x.r : x.w).replace(/[～〜]/g, '');
-      if (!text || seen.has(text) || /[（(;]/.test(text)) continue;
+      const text = fillSlot(x, kind2, slot);
+      if (!text || seen.has(text)) continue;
       seen.add(text);
-      wrong.push({ text, vocabId: x.id, why: `${x.w}${x.uk || x.w === x.r ? '' : '（' + x.r + '）'} = ${x.m}` });
+      wrong.push({ text, vocabId: x.id, why: wordGloss(x) });
     }
     if (wrong.length < 3) return null;
     options = [{ text: loc.surface, vocabId: v.id }, ...wrong];

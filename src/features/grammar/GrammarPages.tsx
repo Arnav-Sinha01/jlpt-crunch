@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import * as wanakana from 'wanakana';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/db';
 import { grammarItemId, useData } from '../../data/store';
 import type { GrammarPoint } from '../../data/types';
 import { introduce, STATUS_LABEL, STATUS_STYLE, type ItemStatus } from '../../srs/study';
@@ -134,8 +136,10 @@ export function GrammarPracticePage() {
   const tier = params.get('tier') ?? 'all';
   const [count, setCount] = useState(20);
   const [run, setRun] = useState(0);
+  const missed = useLiveQuery(async () => new Set((await db.mistakes.where('track').equals('grammar').toArray()).filter((m) => !m.resolved).map((m) => m.itemId)), [], new Set<string>());
   const pool = useMemo(() => grammar.filter((g) => (level === 0 || g.l === level) && (tier === 'all' || g.tier === tier)
-    && (set !== 'started' || (sm && !['new', 'unknown'].includes(sm.status(grammarItemId(g.id)))))), [grammar, level, tier, set, sm]);
+    && (set !== 'started' || (sm && !['new', 'unknown'].includes(sm.status(grammarItemId(g.id)))))
+    && (set !== 'missed' || missed.has(grammarItemId(g.id)))), [grammar, level, tier, set, sm, missed]);
   const items = useMemo(() => buildPractice(pool, count), [pool, count, run]); // eslint-disable-line react-hooks/exhaustive-deps
   const upd = (k: string, v: string) => { const p = new URLSearchParams(params); p.set(k, v); setParams(p); setRun((r) => r + 1); };
   return (
@@ -145,7 +149,7 @@ export function GrammarPracticePage() {
         <div className="flex flex-wrap items-center gap-2">
           <Segmented value={level} onChange={(v) => upd('l', String(v))} options={[{ value: 5, label: 'N5' }, { value: 4, label: 'N4' }, { value: 3, label: 'N3' }, { value: 0, label: 'All' }]} />
           <Segmented value={tier} onChange={(v) => upd('tier', v)} options={[{ value: 'all', label: 'All tiers' }, ...(['S', 'A', 'B'].map((t) => ({ value: t, label: `${t} ${TIER_LABEL[t]}` })))]} />
-          <Segmented value={set} onChange={(v) => upd('set', v)} options={[{ value: 'all', label: 'Everything' }, { value: 'started', label: 'Started only' }]} />
+          <Segmented value={set} onChange={(v) => upd('set', v)} options={[{ value: 'all', label: 'Everything' }, { value: 'started', label: 'Started only' }, { value: 'missed', label: 'Missed before' }]} />
           <Segmented value={count} onChange={(v) => { setCount(v); setRun((r) => r + 1); }} options={[10, 20, 50, 9999].map((n) => ({ value: n, label: n === 9999 ? 'All' : String(n) }))} />
         </div>
         <div className="mt-2 text-xs text-muted">{pool.length} points · {pool.reduce((a, g) => a + g.q.length, 0)} items in this pool</div>

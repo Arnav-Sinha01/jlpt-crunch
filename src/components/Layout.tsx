@@ -19,6 +19,7 @@ const NAV: { to: string; label: string; icon: string; mobile?: boolean }[] = [
   { to: '/kanji', label: 'Kanji', icon: '漢' },
   { to: '/grammar', label: 'Grammar', icon: '文' },
   { to: '/practice', label: 'Practice & quizzes', icon: '練' },
+  { to: '/mistakes', label: 'Mistake notebook', icon: '誤' },
   { to: '/notes', label: 'Sticky notes', icon: '付' },
   { to: '/stats', label: 'Stats', icon: '統' },
   { to: '/guide', label: 'Guide & strategy', icon: '導' },

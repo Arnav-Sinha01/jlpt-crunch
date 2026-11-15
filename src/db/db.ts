@@ -77,6 +77,10 @@ export interface MistakeRow {
   chosenId?: string;
   /** why the chosen option was wrong */
   why?: string;
+  /** 表記: [kanji in the answer, look-alike / same-sound kanji picked instead] */
+  kanjiPair?: [string, string];
+  /** marked as fixed in the mistake notebook */
+  resolved?: 1;
 }
 
 export interface SettingRow {

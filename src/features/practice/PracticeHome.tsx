@@ -4,6 +4,7 @@ import { Card, PageTitle } from '../../components/ui';
 const LIVE: { to: string; jp: string; title: string; text: string }[] = [
   { to: '/practice/vocab', jp: '語彙', title: 'Vocab mondai', text: '漢字読み, 表記 and 文脈規定 in the JLPT format, from real sentences. The wrong options are the traps the exam uses: か/が, こう/こ, small っ, look-alike kanji, same-sound words.' },
   { to: '/practice/conjugation', jp: '活用', title: 'Conjugation drill', text: 'ます/ない/た/て, potential, passive, causative, causative-passive, conditionals and adjectives. Type or multiple choice, with your weak forms tracked.' },
+  { to: '/mistakes', jp: '誤', title: 'Mistake notebook', text: 'Everything you got wrong, grouped by item, with the traps you fall for most and a drill for word and kanji pairs you mix up.' },
   { to: '/grammar/practice?l=3', jp: '文法', title: 'Grammar quiz', text: '文法形式 and ★ ordering questions from every grammar point, N5–N3, filterable by level, tier and what you\'ve started.' },
   { to: '/kana', jp: 'かな', title: 'Kana speed drills', text: 'Timed reading drills, confusable sets and katakana words.' },
   { to: '/sweep', jp: '診断', title: 'Diagnostic sweep', text: 'Fast know / don\'t-know pass over a whole level to set starting strengths.' },
@@ -11,7 +12,6 @@ const LIVE: { to: string; jp: string; title: string; text: string }[] = [
 const SOON = [
   'Vocab mondai: 言い換え類義 and 用法 (hand-written items)',
   'Custom quiz builder with saved presets',
-  'Mistake notebook and confusion-pair drill',
   'Reading passages and listening, per level',
   'Timed N5 / N4 / N3 mock tests with real section scoring',
 ];

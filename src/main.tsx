@@ -23,6 +23,7 @@ import { ComingSoon } from './features/soon/ComingSoon';
 import { PracticeHome } from './features/practice/PracticeHome';
 import { ConjugationDrill } from './features/practice/Conjugation';
 import { VocabMondai } from './features/practice/VocabMondai';
+import { MistakesPage, PairDrill } from './features/mistakes/MistakesPage';
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
 registerSW({ immediate: true });
@@ -47,7 +48,9 @@ const router = createBrowserRouter([
       { path: 'practice', element: <PracticeHome /> },
       { path: 'practice/conjugation', element: <ConjugationDrill /> },
       { path: 'practice/vocab', element: <VocabMondai /> },
-      { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['Vocab mondai: 言い換え類義, 用法', 'Custom quiz builder with saved presets', 'Mistake notebook + confusion-pair drills', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },
+      { path: 'mistakes', element: <MistakesPage /> },
+      { path: 'mistakes/drill', element: <PairDrill /> },
+      { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['Vocab mondai: 言い換え類義, 用法', 'Custom quiz builder with saved presets', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },
       { path: 'guide', element: <GuidePage /> },
