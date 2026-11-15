@@ -3,7 +3,7 @@ import type { GSrc } from './_schema';
 // N5 — part A: copula, core particles, demonstratives, question words, quantity words.
 export const points: GSrc[] = [
   {
-    id: 'desu', t: 'S', p: 'N + です', m: 'is / am / are (polite)',
+    id: 'desu', d: 'は.{1,8}です。$', t: 'S', p: 'N + です', m: 'is / am / are (polite)',
     f: ['Noun + です', 'な-adjective + です', 'い-adjective + です (politeness only)'],
     x: 'です links a topic to a noun or adjective, like "is/am/are", and makes the sentence polite. It does not change for person or number: 私は学生です / 彼らは学生です. It is the polite form of だ.',
     h: 'Think of です as an equals sign wearing a suit: A は B です = "A = B", said politely.',
@@ -24,7 +24,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ja-nai', t: 'S', p: 'N + じゃありません / ではありません', m: 'is not',
+    id: 'ja-nai', d: '(じゃ|では)(ない|ありません)', t: 'S', p: 'N + じゃありません / ではありません', m: 'is not',
     f: ['N / な-adj + じゃありません (spoken polite)', '+ ではありません (written / formal)', '+ じゃないです (casual polite)', '+ じゃない (plain)'],
     x: 'The negative of です. では is the original form; じゃ is its everyday contraction. All four forms mean the same thing and differ only in politeness and formality.',
     h: 'じゃ = では squeezed together. Think "de-wa → ja", like saying "do not" → "don\'t".',
@@ -43,7 +43,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'deshita', t: 'S', p: 'N + でした / だった', m: 'was / were',
+    id: 'deshita', d: '(でした|だった)。', t: 'S', p: 'N + でした / だった', m: 'was / were',
     f: ['N / な-adj + でした (polite past)', '+ じゃありませんでした (polite past negative)', '+ だった / じゃなかった (plain)'],
     x: 'Past tense of です. For the negative past, add でした to the polite negative (じゃありませんでした), or use the plain じゃなかった (+です for politeness).',
     h: 'です → でした: the "た" sound marks the past all over Japanese (行った, 食べた, でした).',
@@ -61,7 +61,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'da', t: 'S', p: 'N + だ', m: 'is (plain / casual)',
+    id: 'da', d: '[^ん]だ。$', t: 'S', p: 'N + だ', m: 'is (plain / casual)',
     f: ['N / な-adj + だ', 'Past だった · negative じゃない · past negative じゃなかった'],
     x: 'だ is the plain (dictionary) form of です. Use it with friends and family, in diaries, and inside longer sentences where plain forms are required (e.g. 学生だから…). In casual speech, だ at the end is often dropped, or softened to だよ/だね.',
     h: 'です in a T-shirt.',
@@ -80,7 +80,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ka-question', t: 'S', p: '〜か', m: 'question marker',
+    id: 'ka-question', d: 'ますか。$', t: 'S', p: '〜か', m: 'question marker',
     f: ['Polite sentence + か (です か / ます か)', 'Casual: rising intonation, or 〜の？'],
     x: 'Put か at the end of a polite sentence to make it a question. No change in word order. In writing, a question mark is often not used after か. Casual speech usually drops か and uses rising intonation instead.',
     h: 'か is the spoken "?" of Japanese.',
@@ -98,7 +98,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'no-possessive', t: 'S', p: 'N1 の N2', m: "N1's N2 / N2 of N1",
+    id: 'no-possessive', d: 'の(本|家|車|名前|友達|先生|母|父)', t: 'S', p: 'N1 の N2', m: "N1's N2 / N2 of N1",
     f: ['Noun + の + Noun', 'Can chain: 私の 友達の 車'],
     x: 'の joins two nouns: the first one describes the second. It covers possession (私の本), origin (日本の車), material, affiliation (会社の人), and category (日本語の本). If the second noun is obvious, it can be dropped: これは私のです.',
     h: 'の is an apostrophe-s that works for almost any relationship: "Japan\'s car", "Japanese\'s book".',
@@ -117,7 +117,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'wa-topic', t: 'S', p: 'N は', m: 'topic marker: "as for N…"',
+    id: 'wa-topic', d: '^[^、]{1,6}は', t: 'S', p: 'N は', m: 'topic marker: "as for N…"',
     f: ['Noun + は (read わ)'],
     x: 'は marks what the sentence is about: the topic. Everything after は is a comment on it. It often looks like a subject, but it can also be a time (今日は), a place (ここは), or even an object (肉は食べません). It is also used to contrast: "X, at least…".',
     h: 'は is a spotlight: "Now talking about X…". The rest of the sentence is what we say about it.',
@@ -137,7 +137,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ga-subject', t: 'S', p: 'N が', m: 'subject marker (new info / the one who…)',
+    id: 'ga-subject', d: '(誰|何|どこ)が', t: 'S', p: 'N が', m: 'subject marker (new info / the one who…)',
     f: ['Noun + が'],
     x: 'が marks the grammatical subject, especially when it is new information or the answer to "who/what?". Question words take が, never は: 誰が来ましたか. が is also required with certain predicates: ある/いる, 好き, 分かる, できる, ほしい, and adjective descriptions of a part (象は鼻が長い).',
     h: 'が is a pointing finger: "THAT one". は is a spotlight on a topic.',
@@ -156,7 +156,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'wo-object', t: 'S', p: 'N を + verb', m: 'direct object marker',
+    id: 'wo-object', d: 'を(食べ|飲み|読み|見|買)', t: 'S', p: 'N を + verb', m: 'direct object marker',
     f: ['Noun + を (read お) + transitive verb', 'Movement verbs: place + を + 歩く/渡る/出る (route or exit point)'],
     x: 'を marks the thing the action is done to: eat WHAT, read WHAT. With movement verbs it marks the space you move through (公園を歩く) or the place you leave (家を出る).',
     h: 'を is the target sticker: put it on whatever the verb hits.',
@@ -174,7 +174,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ni-time', t: 'S', p: 'Time + に', m: 'at / on / in (a specific time)',
+    id: 'ni-time', d: '[0-9０-９一二三四五六七八九十]時に', t: 'S', p: 'Time + に', m: 'at / on / in (a specific time)',
     f: ['Clock time, date, day of week, month, year + に', 'No に with relative times: 今日, 明日, 毎日, 来週, 去年'],
     x: 'に marks the point in time when something happens: 7時に, 月曜日に, 3月に. Relative time words (today, tomorrow, every day, next week) do NOT take に. Days of the week can go either way, but adding に is more common.',
     h: 'に is a pin on the calendar: only absolute dates/times get a pin; "today/tomorrow" move, so no pin.',
@@ -192,7 +192,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ni-he-destination', t: 'S', p: 'Place + に / へ + 行く・来る・帰る', m: 'to (destination)',
+    id: 'ni-he-destination', d: '(に|へ)(行|来|帰)', t: 'S', p: 'Place + に / へ + 行く・来る・帰る', m: 'to (destination)',
     f: ['Place + に/へ + movement verb', 'へ is read え'],
     x: 'Both に and へ mark where you are going. へ stresses the direction ("toward"), に the arrival point, but with 行く/来る/帰る they are interchangeable. Only へ can be followed by の (友達への手紙, "a letter to a friend").',
     h: 'へ is an arrow → (direction); に is a dot ● (arrival point).',
@@ -210,7 +210,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'de-place', t: 'S', p: 'Place + で + action', m: 'at / in (where an action happens)',
+    id: 'de-place', d: 'で(働|勉強|遊|食べ|買)', t: 'S', p: 'Place + で + action', m: 'at / in (where an action happens)',
     f: ['Place + で + action verb'],
     x: 'で marks the place where an action takes place: eat, study, buy, play. For simple existence (be/exist) use に instead: 部屋に猫がいる vs 部屋で勉強する.',
     h: 'で = the stage where things HAPPEN. に = the spot where something simply IS.',
@@ -229,7 +229,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'de-means', t: 'S', p: 'N + で (means)', m: 'by / with / in (tool, method, language)',
+    id: 'de-means', d: '(電車|バス|車|自転車|日本語|英語|ペン)で', t: 'S', p: 'N + で (means)', m: 'by / with / in (tool, method, language)',
     f: ['Tool / vehicle / language / material + で'],
     x: 'で also marks HOW you do something: by bus, with chopsticks, in Japanese, by email. The same particle as place-of-action, but the noun is a tool or method.',
     h: 'で = "using X". Bus, chopsticks, Japanese: all tools.',
@@ -247,7 +247,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'to-and-with', t: 'S', p: 'N と N / N と + verb', m: 'and (complete list) / with (someone)',
+    id: 'to-and-with', d: 'と(一緒|いっしょ)', t: 'S', p: 'N と N / N と + verb', m: 'and (complete list) / with (someone)',
     f: ['N1 と N2 (と N3) = complete list', 'Person + と + verb = together with'],
     x: 'と joins nouns into a COMPLETE list ("A and B, that\'s all"). After a person with a verb, it means "with" (友達と行く). It cannot join verbs or sentences; for that, use the て-form.',
     h: 'と closes the list: everything is in the box. や leaves the lid open.',
@@ -266,7 +266,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'mo-also', t: 'S', p: 'N も', m: 'also / too; (with negative) not … either',
+    id: 'mo-also', d: '(私|僕|彼|彼女)も', t: 'S', p: 'N も', m: 'also / too; (with negative) not … either',
     f: ['N + も replaces は/が/を', 'Kept after other particles: にも, でも, とも', 'Question word + も + negative = "none/nothing"'],
     x: 'も means "also/too". It replaces は, が and を, but sits after other particles (日本にも行った). With a negative verb it means "not … either". Question word + も + negative = not at all: 何も食べない (ate nothing), 誰もいない (nobody is there).',
     h: 'も = "me too!" Same sound, same meaning.',
@@ -285,7 +285,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ya-nado', t: 'A', p: 'N1 や N2 (など)', m: 'A, B, and so on (examples from a list)',
+    id: 'ya-nado', d: 'や.{1,6}など', t: 'A', p: 'N1 や N2 (など)', m: 'A, B, and so on (examples from a list)',
     f: ['N1 や N2 や N3 (など)'],
     x: 'や lists a few examples and implies there are others. など ("etc.") often comes at the end to make that explicit. Compare と, which gives a complete list.',
     h: 'や = "for example A and B". The list leaks out the side.',
@@ -303,7 +303,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'kara-made', t: 'S', p: 'A から B まで', m: 'from A to/until B',
+    id: 'kara-made', d: 'から.{1,8}まで', t: 'S', p: 'A から B まで', m: 'from A to/until B',
     f: ['Time / place + から (from)', 'Time / place + まで (until / as far as)'],
     x: 'から marks a starting point and まで an end point, in time or space. They can be used separately: 9時から (from 9), 駅まで (as far as the station).',
     h: 'から = start line, まで = finish line.',
@@ -321,7 +321,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ka-or', t: 'A', p: 'A か B', m: 'A or B',
+    id: 'ka-or', d: 'か.{1,6}か(どちら|、)', t: 'A', p: 'A か B', m: 'A or B',
     f: ['N1 か N2', 'Question word + か = some- (何か something, 誰か someone, どこか somewhere)'],
     x: 'か between nouns means "or". After a question word it makes "some-": 何か (something), 誰か (someone), どこか (somewhere), いつか (some day).',
     h: 'か keeps the question open: "this one? or that one?". So 何か = "a what?" = something.',
@@ -339,7 +339,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ne-yo', t: 'A', p: '〜ね / 〜よ', m: 'ね = isn\'t it? (shared) · よ = I tell you (new info)',
+    id: 'ne-yo', d: '(ね|よ)。$', t: 'A', p: '〜ね / 〜よ', m: 'ね = isn\'t it? (shared) · よ = I tell you (new info)',
     f: ['Sentence + ね (seeking agreement)', 'Sentence + よ (informing / asserting)', 'Sentence + よね (I think you agree, right?)'],
     x: 'ね invites agreement about something both people know or feel ("Nice weather, isn\'t it?"). よ gives the listener information they don\'t have ("The train already left, you know."). JLPT listening questions about "what does she say next?" often depend on this nuance.',
     h: 'ね = a nod to share; よ = a tap on the shoulder to tell.',
@@ -356,7 +356,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'aru-iru', t: 'S', p: 'Place に N が ある / いる', m: 'there is / exists (things / living beings)',
+    id: 'aru-iru', d: '(に|には).{1,8}が(あり|ある|い[るま])', t: 'S', p: 'Place に N が ある / いる', m: 'there is / exists (things / living beings)',
     f: ['Inanimate: Place に N が あります', 'Animate (people, animals): Place に N が います', 'Topic version: N は Place に あります/います'],
     x: 'ある is for non-living things (and events), いる for people and animals. "There is X in Y" = YにXがある. "X is in Y" (when X is already the topic) = XはYにある. Also used for "have": 時間がある (I have time), 兄がいる (I have a brother).',
     h: 'いる things can move by themselves (they have an "i"nner life); ある things just sit there.',
@@ -375,7 +375,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'kosoado', t: 'S', p: 'こ・そ・あ・ど', m: 'this / that / that over there / which',
+    id: 'kosoado', d: '(この|その|あの|どの)', t: 'S', p: 'こ・そ・あ・ど', m: 'this / that / that over there / which',
     f: ['これ・それ・あれ・どれ (thing, stands alone)', 'この・その・あの・どの + N', 'ここ・そこ・あそこ・どこ (place)', 'こちら・そちら・あちら・どちら (direction, polite)'],
     x: 'こ = near the speaker, そ = near the listener (or something just mentioned), あ = far from both (or something both remember), ど = question. これ stands alone, この must be followed by a noun. In texts, そ refers back to something just mentioned, which reading questions often test.',
     h: 'KO = close to me, SO = so close to you, A = away from both, DO = do you know which?',
@@ -394,7 +394,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'question-words', t: 'S', p: '何・誰・どこ・いつ・どう・いくら・いくつ・どうして', m: 'question words',
+    id: 'question-words', d: '(どうして|なぜ|いつ|どこ|だれ|誰)', t: 'S', p: '何・誰・どこ・いつ・どう・いくら・いくつ・どうして', m: 'question words',
     f: ['何 (なに/なん) what · 誰 who · どこ where · いつ when', 'どう how · いくら how much (price) · いくつ how many / how old · どうして/なぜ why', 'Question word + が (as subject), never は'],
     x: 'Question words sit where the answer would go; the word order doesn\'t change. 何 is read なん before d/t/n sounds and counters (何ですか, 何時, 何人) and なに elsewhere (何を, 何が). Answer どうして with 〜からです.',
     h: 'Japanese questions are fill-in-the-blank: put the question word in the slot where the answer goes.',
@@ -412,7 +412,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'dake', t: 'A', p: 'N / number + だけ', m: 'only, just',
+    id: 'dake', d: 'だけ', t: 'A', p: 'N / number + だけ', m: 'only, just',
     f: ['N / quantity + だけ', 'だけ can stand with particles: 私だけに, 日本だけで'],
     x: 'だけ means "only/just" and works with positive or negative verbs. It sounds neutral: it simply limits ("just one").',
     h: 'だけ draws a fence around one thing: "just this".',
@@ -430,7 +430,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'shika-nai', t: 'A', p: 'N しか + negative', m: 'nothing but / only (emphasising "too little")',
+    id: 'shika-nai', d: 'しか.{0,10}(ない|ません|なかっ)', t: 'A', p: 'N しか + negative', m: 'nothing but / only (emphasising "too little")',
     f: ['N / quantity + しか + negative verb'],
     x: 'しか always needs a negative verb, even though the meaning is "only": 100円しかない = "I have nothing but 100 yen", i.e. only 100 yen, not enough. It adds a feeling that the amount is small or disappointing.',
     h: 'しか = "except for X, NOT". Remove X and nothing is left.',
@@ -449,7 +449,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'gurai-goro', t: 'A', p: 'くらい / ぐらい · ごろ', m: 'about (amount) · around (point in time)',
+    id: 'gurai-goro', d: '(ぐらい|くらい|ごろ)', t: 'A', p: 'くらい / ぐらい · ごろ', m: 'about (amount) · around (point in time)',
     f: ['Quantity / duration + くらい/ぐらい', 'Clock time / date + ごろ (に)'],
     x: 'ぐらい (or くらい) gives an approximate amount or length: 1時間ぐらい (about an hour). ごろ gives an approximate point in time: 3時ごろ (around 3 o\'clock). Don\'t mix them up: duration takes ぐらい, a time point takes ごろ.',
     h: 'ごろ = a dot on the clock, roughly; ぐらい = a length on the ruler, roughly.',
@@ -466,7 +466,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'counters', t: 'A', p: 'Number + counter', m: 'counting things (つ, 人, 枚, 本, 冊, 台, 匹, 回, 個…)',
+    id: 'counters', d: '[一二三四五六七八九十0-9](つ|人|枚|本|冊|台|匹|回)', t: 'A', p: 'Number + counter', m: 'counting things (つ, 人, 枚, 本, 冊, 台, 匹, 回, 個…)',
     f: ['N を + number + counter + verb (counter usually AFTER the noun + particle)', 'ひとつ, ふたつ … とお (general counter for things, up to 10)', '一人 (ひとり), 二人 (ふたり), 三人 (さんにん)'],
     x: 'Japanese counts with counters that depend on the shape or type of thing: 枚 flat things, 本 long things, 冊 books, 台 machines, 匹 small animals, 人 people, 回 times. The number usually comes right before the verb: りんごを三つ買う. The sound changes (いっぽん, さんぼん, ろっぽん) are a classic 漢字読み trap.',
     h: 'Shape decides the counter: flat → 枚 (mai = "my paper"), long → 本 (hon, pens and bottles), books → 冊.',
@@ -485,7 +485,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'mou-mada', t: 'A', p: 'もう / まだ', m: 'already · not yet / still',
+    id: 'mou-mada', d: '(もう|まだ)', t: 'A', p: 'もう / まだ', m: 'already · not yet / still',
     f: ['もう + past (already)', 'まだ + 〜ていません (not yet)', 'まだ + positive (still)', 'もう + negative (not anymore)'],
     x: '"Have you eaten yet?" もう食べましたか. Yes: もう食べました. No: いいえ、まだです / まだ食べていません. Note "not yet" uses 〜ていません (still in the state of not having done it), not ませんでした. まだ + positive = still (まだ雨が降っている); もう + negative = no longer (もう痛くない).',
     h: 'もう = the train has left; まだ = still at the platform.',
@@ -503,7 +503,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'amari-zenzen', t: 'A', p: 'あまり / ぜんぜん + negative', m: 'not very / not at all',
+    id: 'amari-zenzen', d: '(あまり|全然).{0,10}(ない|ません)', t: 'A', p: 'あまり / ぜんぜん + negative', m: 'not very / not at all',
     f: ['あまり + negative = not very / not much', 'ぜんぜん + negative = not at all', 'Frequency: いつも > よく > ときどき > あまり〜ない > ぜんぜん〜ない'],
     x: 'These adverbs need a negative ending to mean "not very" and "not at all". They also form a frequency scale, which comes up often in listening ("how often does the man…?").',
     h: 'あまり turns the volume down; ぜんぜん mutes it.',

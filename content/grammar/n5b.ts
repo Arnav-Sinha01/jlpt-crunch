@@ -3,7 +3,7 @@ import type { GSrc } from './_schema';
 // N5 — part B: verb forms, adjectives, requests/permission, wants.
 export const points: GSrc[] = [
   {
-    id: 'masu', t: 'S', p: 'V-ます / ません / ました / ませんでした', m: 'polite verb forms (present-future / negative / past / past negative)',
+    id: 'masu', d: 'ます。$', t: 'S', p: 'V-ます / ません / ました / ませんでした', m: 'polite verb forms (present-future / negative / past / past negative)',
     f: ['Group 1 (う-verbs): u → i + ます (書く→書きます, 話す→話します)', 'Group 2 (る-verbs): drop る + ます (食べる→食べます)', 'Group 3: する→します, 来る→来ます'],
     x: 'ます is the polite verb ending used with strangers, at work and in most JLPT dialogues. The present form covers both habits and the future (明日行きます = I will go tomorrow). Negative ません, past ました, past negative ませんでした.',
     h: 'Polite verbs all wear the same uniform: -ます, -ません, -ました, -ませんでした.',
@@ -39,7 +39,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'nai-form', t: 'S', p: 'V-ない', m: 'plain negative ("don\'t / won\'t")',
+    id: 'nai-form', d: '[^く]ない。$', t: 'S', p: 'V-ない', m: 'plain negative ("don\'t / won\'t")',
     f: ['Group 1: u → a + ない (書く→書かない, 待つ→待たない; う→わ: 会う→会わない)', 'Group 2: drop る + ない (食べない)', 'する→しない, 来る→来ない(こない), ある→ない'],
     x: 'The plain negative. Needed for casual speech and as the base of many patterns: 〜ないでください, 〜なければならない, 〜なくてもいい, 〜ないほうがいい. Note う-ending verbs become わ (買う→買わない), and ある becomes just ない.',
     h: 'Group 1 slides to the "a" column: か→書か, ま→読ま. The odd one: う slides to わ.',
@@ -57,7 +57,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ta-form', t: 'S', p: 'V-た / V-なかった', m: 'plain past / plain past negative',
+    id: 'ta-form', d: '[たっだ]た。$', t: 'S', p: 'V-た / V-なかった', m: 'plain past / plain past negative',
     f: ['Same sound changes as the て-form, with た/だ instead of て/で (書く→書いた, 飲む→飲んだ, 行く→行った)', 'Negative past: ない→なかった (行かなかった)'],
     x: 'The plain past tense. It is also the base of 〜たことがある, 〜たり, 〜たら, 〜たほうがいい and 〜た後で. If you know the て-form, change て→た and で→だ.',
     h: 'て-form and た-form are twins: swap the last letter.',
@@ -74,7 +74,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'te-form', t: 'S', p: 'V-て', m: 'て-form: "and then…" (sequence) + base for many patterns',
+    id: 'te-form', d: '[てで]、', t: 'S', p: 'V-て', m: 'て-form: "and then…" (sequence) + base for many patterns',
     f: ['う・つ・る → って (買って, 待って, 帰って)', 'む・ぶ・ぬ → んで (読んで, 遊んで, 死んで)', 'く → いて (書いて) · ぐ → いで (泳いで) · す → して (話して)', 'Exception: 行く → 行って', 'Group 2: drop る + て (食べて) · する→して · 来る→来て(きて)'],
     x: 'The て-form links actions in order ("I got up, washed my face, and ate"). The last verb sets the tense. It is also the base of 〜てください, 〜ている, 〜てもいい, 〜てはいけない, 〜てから and dozens of N4/N3 patterns, so learn it until it\'s automatic.',
     h: 'Sing it to "Clementine": う つ る って, む ぶ ぬ んで, く いて, ぐ いで, す して, 行く 行って!',
@@ -92,7 +92,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'te-kudasai', t: 'S', p: 'V-てください', m: 'please do …',
+    id: 'te-kudasai', d: '[てで]ください', t: 'S', p: 'V-てください', m: 'please do …',
     f: ['V-て + ください', 'Softer: V-てくださいませんか / V-てもらえますか (N4)'],
     x: 'A polite request or instruction: "please do X". Teachers, shop staff and signs use it constantly; JLPT listening tasks often turn on what someone is asked to do.',
     h: 'て + ください = "do-and give me (the favour)".',
@@ -110,7 +110,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'naide-kudasai', t: 'S', p: 'V-ないでください', m: 'please don\'t …',
+    id: 'naide-kudasai', d: 'ないでください', t: 'S', p: 'V-ないでください', m: 'please don\'t …',
     f: ['V-ない + でください'],
     x: 'The negative request: "please don\'t do X". You see it on signs and hear it in instructions: 写真を撮らないでください.',
     h: 'ない + でください = "not-doing, please".',
@@ -128,7 +128,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'te-iru', t: 'S', p: 'V-ている', m: '(1) is doing (ongoing) · (2) resulting state · (3) habit',
+    id: 'te-iru', d: '[てで](いる|います|いた)', t: 'S', p: 'V-ている', m: '(1) is doing (ongoing) · (2) resulting state · (3) habit',
     f: ['V-て + いる / います', 'Casual speech drops い: 〜てる'],
     x: 'With action verbs, 〜ている = in progress (食べている, "is eating"). With change verbs (結婚する, 来る, 住む, 知る, 太る) it = the RESULT state: 結婚している = "is married", not "is getting married". It also expresses habits and jobs (銀行で働いている). 知っている = "know", but "don\'t know" is 知らない.',
     h: 'Action verb + ている = a video playing. Change verb + ている = a photo of the result.',
@@ -147,7 +147,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'te-mo-ii', t: 'S', p: 'V-てもいい（です）', m: 'may / it\'s OK to …',
+    id: 'te-mo-ii', d: '[てで]も(いい|いいです|かまいません)', t: 'S', p: 'V-てもいい（です）', m: 'may / it\'s OK to …',
     f: ['V-て + もいい(です)', 'Question: 〜てもいいですか = May I…?', 'Answer: ええ、どうぞ / すみません、ちょっと…'],
     x: 'Gives or asks for permission: "you may / may I?". Literally "even if you do X, it\'s good". Refusals are usually indirect: すみません、ちょっと…. Listening questions love this.',
     h: '"Even if (ても) you do it, it\'s fine (いい)."',
@@ -165,7 +165,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'te-wa-ikenai', t: 'S', p: 'V-てはいけない', m: 'must not / not allowed',
+    id: 'te-wa-ikenai', d: '[てで]は(いけ|だめ|ならな)', t: 'S', p: 'V-てはいけない', m: 'must not / not allowed',
     f: ['V-て + はいけません / はいけない', 'Casual: 〜ちゃいけない / 〜ちゃだめ'],
     x: 'Prohibition: "you must not". Literally "if you do it, it won\'t go (well)". Used for rules, by parents and on signs. Casual speech contracts it to 〜ちゃだめ.',
     h: '"If (ては) you do it, no good (いけない)."',
@@ -182,7 +182,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'te-kara', t: 'A', p: 'V-てから', m: 'after doing …, (then)',
+    id: 'te-kara', d: '[てで]から', t: 'A', p: 'V-てから', m: 'after doing …, (then)',
     f: ['V-て + から + next action'],
     x: 'Stresses that one action happens after another is completed: "after doing A, B". Stronger than a plain て-sequence; it emphasises "first A, then B".',
     h: 'てから = "after-the-て, from there".',
@@ -200,7 +200,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'mashou', t: 'S', p: 'V-ましょう', m: 'let\'s …',
+    id: 'mashou', d: 'ましょう。', t: 'S', p: 'V-ましょう', m: 'let\'s …',
     f: ['V-ます stem + ましょう', 'Plain equivalent: volitional form 〜よう/〜おう (N4)'],
     x: 'Suggests doing something together ("let\'s"), or agrees to a suggestion: ええ、そうしましょう. Often comes after 〜ませんか ("won\'t you…?") in invitations.',
     h: 'ましょう = "masu" + "show" (let\'s show up together).',
@@ -217,7 +217,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'mashou-ka', t: 'A', p: 'V-ましょうか', m: 'shall I …? / shall we …?',
+    id: 'mashou-ka', d: 'ましょうか', t: 'A', p: 'V-ましょうか', m: 'shall I …? / shall we …?',
     f: ['V-ます stem + ましょうか'],
     x: 'Two uses: (1) offering help, "Shall I…?" (持ちましょうか, "Shall I carry it?"); (2) proposing, "Shall we…?" (始めましょうか). In listening, an offer with 〜ましょうか is usually answered with ありがとうございます or いいえ、大丈夫です.',
     h: 'Add か to "let\'s" and it becomes a polite offer: "let\'s…?" = "shall I/we?"',
@@ -235,7 +235,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'masen-ka', t: 'S', p: 'V-ませんか', m: 'won\'t you …? / would you like to …? (invitation)',
+    id: 'masen-ka', d: 'ませんか', t: 'S', p: 'V-ませんか', m: 'won\'t you …? / would you like to …? (invitation)',
     f: ['V-ます stem + ませんか'],
     x: 'A polite invitation. The negative question ("won\'t you?") sounds softer and less pushy than 〜ますか. Accept with いいですね／ぜひ; decline politely with ちょっと… (finishing the sentence would sound rude).',
     h: 'Asking "won\'t you?" gives the other person an easy way to say no, which is why it\'s polite.',
@@ -252,7 +252,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'tai', t: 'S', p: 'V-たい', m: 'want to (do)',
+    id: 'tai', d: '[いきぎしちにびみりえけせてねべめれ]たい', t: 'S', p: 'V-たい', m: 'want to (do)',
     f: ['V-ます stem + たい', 'Conjugates like an い-adjective: たくない, たかった, たくなかった', 'Object can take が or を: 水が/を飲みたい'],
     x: 'Expresses the speaker\'s own wish to do something. Because it\'s a feeling, it is used for "I want" and in questions ("do you want?"). For a third person, use 〜たがっている (N4). Conjugate it like an い-adjective.',
     h: 'たい is "desire" bolted onto a verb, and it turns the verb into an adjective.',
@@ -271,7 +271,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'hoshii', t: 'S', p: 'N が ほしい', m: 'want (a thing)',
+    id: 'hoshii', d: 'が(ほしい|欲しい)', t: 'S', p: 'N が ほしい', m: 'want (a thing)',
     f: ['N + が + ほしい (い-adjective)', 'Negative: ほしくない; past: ほしかった'],
     x: 'ほしい is an い-adjective meaning "wanted". The thing you want takes が. Like たい, it describes the speaker\'s own desire; for others use ほしがっている.',
     h: 'ほしい = "is desirable to me": the object is the subject of the desire, so it takes が.',
@@ -290,7 +290,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ni-iku', t: 'A', p: 'V-stem / N に 行く・来る・帰る', m: 'go / come to do (purpose of movement)',
+    id: 'ni-iku', d: '[いきぎしちにびみり]に(行|来|い[きくっ])', t: 'A', p: 'V-stem / N に 行く・来る・帰る', m: 'go / come to do (purpose of movement)',
     f: ['V-ます stem + に + 行く/来る/帰る', 'する-noun + に + 行く (買い物に行く, 勉強に来る)'],
     x: 'States the purpose of going somewhere: 映画を見に行く ("go to see a movie"). The verb takes its ます-stem form. With する-nouns, use the noun directly: 旅行に行く, 散歩に行く.',
     h: 'The stem + に is the "mission" stamped on the trip.',

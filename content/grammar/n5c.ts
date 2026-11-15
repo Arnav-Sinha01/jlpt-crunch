@@ -3,7 +3,7 @@ import type { GSrc } from './_schema';
 // N5 — part C: adjectives, time clauses, obligation, comparison, conjunctions, set expressions.
 export const points: GSrc[] = [
   {
-    id: 'i-adj', t: 'S', p: 'い-adjectives', m: 'adjectives ending in い and how they conjugate',
+    id: 'i-adj', d: '(かった|くない)', t: 'S', p: 'い-adjectives', m: 'adjectives ending in い and how they conjugate',
     f: ['Present: 高い(です) · Negative: 高くない(です) / 高くありません', 'Past: 高かった(です) · Past negative: 高くなかった(です)', 'Irregular: いい → よくない, よかった, よくなかった'],
     x: 'い-adjectives conjugate by themselves, like verbs: drop い and add くない (not), かった (was), くなかった (wasn\'t). です only adds politeness. いい (good) is irregular and uses よ- in every form except the present.',
     h: 'い-adjectives carry their own tense; です is just the bow at the end.',
@@ -22,7 +22,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'na-adj', t: 'S', p: 'な-adjectives', m: 'adjectives that behave like nouns (静か, 好き, きれい…)',
+    id: 'na-adj', d: '(きれい|静か|有名|元気|好き|便利|親切)な', t: 'S', p: 'な-adjectives', m: 'adjectives that behave like nouns (静か, 好き, きれい…)',
     f: ['Predicate: 静か + です / だ / じゃない / でした / じゃなかった', 'Before a noun: 静か + な + N'],
     x: 'な-adjectives conjugate like nouns: tense and negation go on です/だ. Before a noun they take な (静かな町). Watch out for きれい, きらい, ゆうめい and しつれい: they end in い but are な-adjectives.',
     h: 'な-adjectives are nouns pretending to be adjectives; they need な as a hinge to attach to a noun.',
@@ -40,7 +40,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'adj-te', t: 'A', p: 'Adj-くて / Adj-で', m: 'and (linking adjectives) / because of (light reason)',
+    id: 'adj-te', d: '[^っ]くて', t: 'A', p: 'Adj-くて / Adj-で', m: 'and (linking adjectives) / because of (light reason)',
     f: ['い-adj: 高い → 高くて', 'な-adj / N: 静か → 静かで, 学生 → 学生で'],
     x: 'The て-form of adjectives joins descriptions: 安くておいしい ("cheap and tasty"). It can also give a mild reason: 難しくて分からない ("it\'s hard, so I don\'t get it"). Link adjectives of the same "direction" (both positive or both negative); for contrast use が/けど.',
     h: 'くて / で = the adjective "and" glue.',
@@ -58,7 +58,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'naru', t: 'S', p: 'Adj-く / N・な-adj に + なる', m: 'to become',
+    id: 'naru', d: '(く|に)(なる|なり|なっ)', t: 'S', p: 'Adj-く / N・な-adj に + なる', m: 'to become',
     f: ['い-adj: 寒い → 寒くなる', 'な-adj / N: 静か → 静かになる, 医者 → 医者になる'],
     x: 'なる describes a change of state: "become X". い-adjectives change い→く; nouns and な-adjectives take に. Very common for weather, seasons, feelings and jobs.',
     h: 'く and に are the doors you walk through to "become" something.',
@@ -76,7 +76,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'adverb-ku-ni', t: 'A', p: 'Adj-く / Adj-に + verb', m: 'adverbs from adjectives (quickly, quietly…)',
+    id: 'adverb-ku-ni', d: '(早く|遅く|静かに|きれいに|上手に)', t: 'A', p: 'Adj-く / Adj-に + verb', m: 'adverbs from adjectives (quickly, quietly…)',
     f: ['い-adj: 早い → 早く (起きる)', 'な-adj: 静か → 静かに (話す)'],
     x: 'To describe HOW an action is done, い-adjectives change い→く and な-adjectives add に: 早く起きる, きれいに書く. The same く/に as in 〜なる and 〜する.',
     h: 'Adjective + く/に = an "-ly" word.',
@@ -93,7 +93,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ga-suki', t: 'S', p: 'N が 好き / 嫌い / 上手 / 下手', m: 'like / dislike / good at / bad at',
+    id: 'ga-suki', d: 'が(好き|嫌い|上手|下手)', t: 'S', p: 'N が 好き / 嫌い / 上手 / 下手', m: 'like / dislike / good at / bad at',
     f: ['Person は + N が + 好き/嫌い/上手/下手 です'],
     x: 'These are な-adjectives describing a feeling or skill, and the object takes が, not を. 上手/下手 are used about other people; for yourself, 得意/苦手 sound more modest (N4). To like an action, add の or こと: 泳ぐのが好き.',
     h: '"As for me, tennis is likeable" → 私はテニスが好き. The tennis is the subject of "likeable".',
@@ -111,7 +111,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'wakaru-dekiru', t: 'A', p: 'N が 分かる / できる', m: 'understand / can do',
+    id: 'wakaru-dekiru', d: 'が(分か|わか|でき)', t: 'A', p: 'N が 分かる / できる', m: 'understand / can do',
     f: ['N + が + 分かります', 'N + が + できます', 'V-dictionary + ことができる (N4)'],
     x: '分かる (understand) and できる (can do / is possible / is completed) take が for their object, because they describe a state rather than an action. できる also means "is built / is ready": 駅ができた.',
     h: 'Like 好き: the language "is understandable" to you, so が.',
@@ -129,7 +129,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'tari-tari', t: 'A', p: 'V-たり V-たりする', m: 'do things like A and B (non-exhaustive actions)',
+    id: 'tari-tari', d: 'たり', t: 'A', p: 'V-たり V-たりする', m: 'do things like A and B (non-exhaustive actions)',
     f: ['V-た + り, V-た + り + する', 'Also with adjectives: 暑かったり寒かったり (sometimes hot, sometimes cold)'],
     x: 'Lists a few example activities, implying there were others: "I did things like cleaning and laundry". It is the verb version of や〜など. The final する carries the tense. It can also express alternation: 行ったり来たり (back and forth).',
     h: 'たり〜たり = や for verbs: a sample of activities.',
@@ -167,7 +167,7 @@ export const points: GSrc[] = [
     d: 'たことが(ある|あり|ない)',
   },
   {
-    id: 'mae-ni', t: 'S', p: 'V-る / N の + 前に', m: 'before …',
+    id: 'mae-ni', d: 'る前に', t: 'S', p: 'V-る / N の + 前に', m: 'before …',
     f: ['V-dictionary form + 前に (always dictionary form, even in past sentences)', 'N + の + 前に', 'Time + 前に = … ago (三年前に)'],
     x: '"Before doing A, B." The verb before 前に is ALWAYS the dictionary form, even if the whole sentence is past: 寝る前に歯を磨きました. With a time length, 前 means "ago": 二年前.',
     h: 'At the time of 前に, the action hasn\'t happened yet, so the verb stays in the present (dictionary) form.',
@@ -186,7 +186,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ato-de', t: 'S', p: 'V-た / N の + 後で', m: 'after …',
+    id: 'ato-de', d: '(後で|あとで)', t: 'S', p: 'V-た / N の + 後で', m: 'after …',
     f: ['V-た + 後で', 'N + の + 後で'],
     x: '"After A, (do) B." The verb before 後で is always in the た-form (completed). Without a clause, 後で alone = "later" (後で電話します).',
     h: 'After = the action is finished, so the past た-form.',
@@ -205,7 +205,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'toki', t: 'S', p: '〜とき', m: 'when …',
+    id: 'toki', d: '(とき|時)[、に]', t: 'S', p: '〜とき', m: 'when …',
     f: ['V-る / V-た + とき', 'い-adj + とき · な-adj + な + とき · N + の + とき'],
     x: '"When…". The tense before とき matters: V-る とき = before or at the time the action happens (日本へ行くとき, "when going / on the way to Japan"); V-た とき = after it has happened (日本へ行ったとき, "when I was in Japan"). The JLPT tests this difference.',
     h: 'る-とき = the departure gate; た-とき = arrivals.',
@@ -262,7 +262,7 @@ export const points: GSrc[] = [
     d: 'なければ(なら|いけ)|なくては(いけ|なら)',
   },
   {
-    id: 'nakute-mo-ii', t: 'A', p: 'V-なくてもいい', m: 'don\'t have to / needn\'t',
+    id: 'nakute-mo-ii', d: 'なくても(いい|かまわ)', t: 'A', p: 'V-なくてもいい', m: 'don\'t have to / needn\'t',
     f: ['V-ない → ない + くてもいい(です)'],
     x: 'Lack of obligation: "it\'s OK not to do it". The answer to 〜なければなりませんか ("must I…?") is often いいえ、〜なくてもいいです.',
     h: '"Even without doing it (なくても), it\'s fine (いい)."',
@@ -279,7 +279,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'deshou', t: 'A', p: '〜でしょう / だろう', m: 'probably … / … right?',
+    id: 'deshou', d: 'でしょう', t: 'A', p: '〜でしょう / だろう', m: 'probably … / … right?',
     f: ['V / い-adj plain + でしょう', 'N / な-adj + でしょう (no だ)', 'Rising intonation でしょう？ = "…, right?"'],
     x: 'でしょう expresses a guess ("probably"), as in weather forecasts: 明日は雨でしょう. With rising intonation it asks for confirmation: "…, right?". だろう is the plain version, mostly in writing and men\'s speech.',
     h: 'The weatherman\'s word: 明日は晴れるでしょう.',
@@ -315,7 +315,7 @@ export const points: GSrc[] = [
     d: 'つもり',
   },
   {
-    id: 'kata', t: 'B', p: 'V-stem + 方', m: 'way of doing / how to',
+    id: 'kata', d: '[いきぎしちにびみりえけせてねべめれ]方', t: 'B', p: 'V-stem + 方', m: 'way of doing / how to',
     f: ['V-ます stem + 方 (かた)', 'Object takes の: 漢字の書き方'],
     x: 'Turns a verb into "the way of doing it": 読み方 (reading/how to read), 使い方 (how to use). Because the result is a noun, the object takes の instead of を: この機械の使い方.',
     h: 'Stem + 方 = the "how-to" manual for that verb.',
@@ -333,7 +333,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'kara-because', t: 'S', p: '〜から', m: 'because / so',
+    id: 'kara-because', d: 'から、', t: 'S', p: '〜から', m: 'because / so',
     f: ['Plain or polite clause + から, result', 'N / な-adj + だから', 'Answer to どうして: 〜からです'],
     x: 'Gives a reason: A から B = "because A, B". The reason comes FIRST. It can follow plain or polite forms, and it sounds subjective (the speaker\'s own reason). Requests and orders often use から: 危ないから、触らないで.',
     h: 'から = "from": the result comes FROM the reason.',
@@ -351,7 +351,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ga-kedo-but', t: 'S', p: '〜が / 〜けど', m: 'but / although; (softener) …, and',
+    id: 'ga-kedo-but', d: '(けど|けれど|ですが)、', t: 'S', p: '〜が / 〜けど', m: 'but / although; (softener) …, and',
     f: ['Clause + が (polite, written)', 'Clause + けど / けれど(も) (spoken)'],
     x: 'Joins two contrasting clauses: "A, but B". They also work as softeners that just introduce a topic: すみません、ちょっと聞きたいんですが… ("Excuse me, I\'d like to ask…"). Ending a sentence with が/けど leaves the request unspoken, which is polite.',
     h: 'が/けど = a "but" that can also just mean "um, so…".',
@@ -368,7 +368,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'yori-hou-ga', t: 'S', p: 'A より B のほうが…', m: 'B is more … than A',
+    id: 'yori-hou-ga', d: 'より.{0,10}(ほう|方)が', t: 'S', p: 'A より B のほうが…', m: 'B is more … than A',
     f: ['A より B のほうが + adjective', 'Question: A と B と どちらが…ですか', 'Answer: B のほうが…'],
     x: 'Comparison of two things. より marks the thing being compared against ("than A"); のほうが marks the winner. Order can flip: BのほうがAより高い. Ask with どちら (which of two).',
     h: 'より = "than"; ほう = "side": "B\'s side is more…".',
@@ -385,7 +385,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ichiban', t: 'S', p: '〜の中で 〜が いちばん…', m: '… is the most … among …',
+    id: 'ichiban', d: '(一番|いちばん)', t: 'S', p: '〜の中で 〜が いちばん…', m: '… is the most … among …',
     f: ['Group の中で + X が いちばん + adjective', 'Question: Group の中で 何/誰/どこ/いつ が いちばん…ですか'],
     x: 'Superlative: "among X, Y is the most…". Note the question word takes が, so the answer does too.',
     h: 'いちばん = "number one" (一番).',
@@ -421,7 +421,7 @@ export const points: GSrc[] = [
     d: '(ん|の)です',
   },
   {
-    id: 'no-nominalizer', t: 'A', p: 'V + のが / のを / のは', m: 'turning a verb into a noun ("doing X")',
+    id: 'no-nominalizer', d: '(る|た)の(が|を|は)', t: 'A', p: 'V + のが / のを / のは', m: 'turning a verb into a noun ("doing X")',
     f: ['V-plain + の + が/を/は', '好き・上手・下手・早い 等 + のが', '見る・聞く (perception) + のを'],
     x: 'の after a plain verb makes it a noun phrase: "swimming", "reading". Common with likes and skills (泳ぐのが好き), and with perception verbs (子どもが遊ぶのを見た, "saw the children playing").',
     h: 'の = a box: put the action inside and treat it like a thing.',
@@ -439,7 +439,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'onegai-kudasai', t: 'A', p: 'N を ください / お願いします', m: 'please give me N / N, please',
+    id: 'onegai-kudasai', d: '(をください|お願いします)', t: 'A', p: 'N を ください / お願いします', m: 'please give me N / N, please',
     f: ['N + を + ください', 'N + を + お願いします (more polite, also for services)', 'With quantity: りんごを三つください'],
     x: 'Asking for things in shops and restaurants. お願いします is softer and also used for services or favours: 会計をお願いします ("the bill, please"), よろしくお願いします.',
     h: 'ください = "hand it over (please)"; お願いします = "I humbly request".',
@@ -456,7 +456,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'ni-suru', t: 'B', p: 'N に する', m: 'decide on / choose N ("I\'ll have…")',
+    id: 'ni-suru', d: 'にします', t: 'B', p: 'N に する', m: 'decide on / choose N ("I\'ll have…")',
     f: ['N + に + します'],
     x: 'Used when choosing: "I\'ll go with X". Very common when ordering or deciding: 私はコーヒーにします.',
     h: 'Make it (する) into (に) X: you\'ve picked it.',
@@ -473,7 +473,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'to-iu', t: 'B', p: 'N という N', m: 'a N called …',
+    id: 'to-iu', d: 'という', t: 'B', p: 'N という N', m: 'a N called …',
     f: ['Name + という + N', '〜と言います = is called / says'],
     x: 'Introduces a name the listener might not know: "a restaurant called Sakura". Also 〜と言います for "it is called" and for quoting what someone says.',
     h: 'という = "that says": the name tag hanging on a noun.',
@@ -490,7 +490,7 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'tachi-plural', t: 'B', p: 'N-たち / お・ご + N', m: 'plural for people · polite prefixes',
+    id: 'tachi-plural', d: 'たち', t: 'B', p: 'N-たち / お・ご + N', m: 'plural for people · polite prefixes',
     f: ['Person noun + たち (私たち, 子どもたち)', 'お + native Japanese word (お茶, お金, お名前)', 'ご + Sino-Japanese word (ご家族, ご住所, ご飯)'],
     x: 'Japanese nouns usually have no plural; たち adds "and the others" for people (私たち = we). お/ご make words polite or refined; some words almost always have them (お茶, ご飯).',
     h: 'お for Japanese-origin words, ご for Chinese-origin words (rough rule, with exceptions like お電話).',
@@ -504,6 +504,24 @@ export const points: GSrc[] = [
       ['＿＿{住所|じゅうしょ}を{書|か}いてください。', ['ご', 'お', 'たち', 'さん'], 0],
       ['{私|わたし}＿＿は{毎日|まいにち}いっしょに{勉強|べんきょう}します。', ['たち', 'さん', 'ご', 'お'], 0],
       ['★', '{先生|せんせい}、', ['お', '{茶|ちゃ}', 'を', 'どうぞ'], '。', 1],
+    ],
+  },
+  {
+    id: 'to-onaji', d: '(と同じ|と違)', t: 'B', p: 'A と同じ / A と違う', m: 'the same as A / different from A',
+    f: ['A は B と同じです · A と B は同じです', 'A は B と違います', 'Before a noun: 同じ + N (no な!) · B と違う + N'],
+    x: 'Compares two things for sameness or difference with と. Watch out: 同じ attaches straight to a noun with no な or の (同じクラス). 違う is a verb, so its forms are 違います / 違いません / 違った.',
+    h: '同じ is a "naked" adjective: it goes straight onto the noun with no な.',
+    e: [
+      ['{私|わたし}の{傘|かさ}は{田中|たなか}さんのと{同|おな}じです。', 'My umbrella is the same as Tanaka\'s.'],
+      ['{兄|あに}と{私|わたし}は{同|おな}じ{大学|だいがく}に{行|い}きました。', 'My brother and I went to the same university.'],
+      ['{日本|にほん}の{夏|なつ}は{私|わたし}の{国|くに}と{全然|ぜんぜん}{違|ちが}います。', 'Summer in Japan is completely different from my country.'],
+      ['{昨日|きのう}と{違|ちが}う{道|みち}で{帰|かえ}りました。', 'I went home by a different road from yesterday.'],
+    ],
+    mis: ['×同じなクラス / ×同じのクラス → 同じクラス.', '違う also means "wrong": 答えが違います (the answer is wrong).'],
+    q: [
+      ['{私|わたし}たちは＿＿{会社|かいしゃ}で{働|はたら}いています。', ['{同|おな}じ', '{同|おな}じな', '{同|おな}じの', '{同|おな}じに'], 0],
+      ['このかばんは{前|まえ}のかばん＿＿{色|いろ}が{違|ちが}います。', ['と', 'を', 'で', 'へ'], 0],
+      ['★', 'これは', ['{私|わたし}', 'が', '{買|か}ったの', 'と'], '{同|おな}じ{本|ほん}です。', 2],
     ],
   },
 ];
