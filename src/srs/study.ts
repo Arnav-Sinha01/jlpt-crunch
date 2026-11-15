@@ -1,5 +1,5 @@
 import { db, type CardRow, type ProgressRow, type Track } from '../db/db';
-import { allStudyRefs, type ItemTrack, type StudyRef } from '../data/store';
+import { allStudyRefs, resolveItem, useData, type ItemTrack, type StudyRef } from '../data/store';
 import { addDays, dayKey, endOfStudyDay, startOfStudyDay } from '../lib/dates';
 import { getSettings } from '../lib/settings';
 import { grade, newCardRow, sweepKnownCard, type Grade } from './scheduler';
@@ -24,7 +24,9 @@ export function planDates(now = Date.now()): PlanDates {
 /** Cards due now (or by `until`), most overdue first, interleaving tracks. */
 export async function dueCards(tracks: Track[] = ['kana', 'vocab', 'kanji', 'grammar'], until = Date.now()): Promise<CardRow[]> {
   const rows = await db.cards.where('due').belowOrEqual(until).toArray();
-  return rows.filter((c) => tracks.includes(c.track) && !c.suspended).sort((a, b) => a.due - b.due);
+  // a card whose item left the data (merged duplicate word) is skipped rather than shown blank
+  const ready = useData.getState().ready;
+  return rows.filter((c) => tracks.includes(c.track) && !c.suspended && (!ready || !!resolveItem(c.itemId))).sort((a, b) => a.due - b.due);
 }
 
 /** Next items to introduce, in priority order: sweep-unknown first, then N5 → N4 → N3 by frequency rank. */

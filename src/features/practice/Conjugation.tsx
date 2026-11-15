@@ -152,7 +152,8 @@ export function ConjugationDrill() {
   useEffect(() => { setScore({ ok: 0, n: 0 }); setMisses([]); setRetry(null); setVerdict(null); setVal(''); recent.current = []; }, [preset, level, mode, started, only, total, run]);
   useEffect(() => { if (!verdict) setQ(makeQ()); }, [preset, level, mode, started, only, run, pool.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const done = score.n >= (retry ? Infinity : total) || (retry !== null && retry.length === 0);
+  // the last answer's feedback stays up until Next
+  const done = !verdict && (score.n >= (retry ? Infinity : total) || (retry !== null && retry.length === 0));
 
   const answer = useCallback((given: string) => {
     if (!q || verdict) return;

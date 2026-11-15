@@ -44,7 +44,8 @@ function parseCsv(text: string): string[][] {
 }
 
 // ---------------------------------------------------------------- 1. vocab lists
-interface RawVocab { l: Level; w: string; r: string; m: string; alt?: string[] }
+// r0: the reading as the source list had it, when we corrected it (ids are assigned from the original rows)
+interface RawVocab { l: Level; w: string; r: string; m: string; alt?: string[]; r0?: string }
 const rawVocab0: RawVocab[] = [];
 const clean = (s: string) => s.replace(/\s*\(かん\)\s*/g, '').replace(/\s+\(/g, '(').replace(/\)\s+/g, ')').trim();
 const trailingKana = (s: string) => (s.match(/[ぁ-ゖ]+$/) ?? [''])[0];
@@ -61,8 +62,13 @@ for (const l of [5, 4, 3] as Level[]) {
     if (rs.length > 1 && ws.length === 1) r = rs[rs.length - 1]; // お金持ち [かねもち; おかねもち]
     if (w === '行く') r = 'いく'; // list gives いく; ゆく — いく is the standard reading
     if (w === '落る') w = '落ちる'; // typo in the source list (okurigana missing)
+    // suru-nouns listed as 運動 / うんどうする: the reading must match the written form
+    const rSrc = r;
+    if (/.する$/.test(r) && !/する$/.test(w) && /[一-龯]/.test(w)) r = r.slice(0, -2);
+    // いただく / 頂く: expression and reading swapped in the source list
+    if (!/[一-龯]/.test(w) && /[一-龯]/.test(r)) [w, r] = [r, w];
     const alt = [...new Set(wsFull.slice(1))];
-    rawVocab0.push({ l, w, r, m: (m0 || '').trim(), ...(alt.length ? { alt } : {}) });
+    rawVocab0.push({ l, w, r, m: (m0 || '').trim(), ...(alt.length ? { alt } : {}), ...(rSrc !== r ? { r0: rSrc } : {}) });
   }
 }
 // ---------------------------------------------------------------- 2. JMdict
@@ -84,18 +90,30 @@ function findJm(w: string, r: string): JmWord | undefined {
 }
 
 const rawVocab: RawVocab[] = [];
+/** rows that only became duplicates after a reading fix: they keep their id slot but aren't output */
+const droppedRow = new Set<number>();
 {
-  const seenKey = new Set<string>();
+  const dedupKeys = (w: string, r: string) => {
+    const j = findJm(w.replace(/[～〜]/g, ''), r.replace(/[～〜]/g, '')) as (JmWord & { id?: string }) | undefined;
+    return [w + '|' + hira(r), ...(j?.id ? ['jm' + j.id + '|' + hira(r)] : [])];
+  };
+  // pass 1 on the source readings: decides which rows exist, and so the ids (saved progress is keyed by id)
+  const seen0 = new Set<string>();
   for (const v of rawVocab0) {
-    const j = findJm(v.w.replace(/[～〜]/g, ''), v.r.replace(/[～〜]/g, '')) as (JmWord & { id?: string }) | undefined;
-    const keys = [v.w + '|' + hira(v.r)];
-    if (j?.id) keys.push('jm' + j.id + '|' + hira(v.r));
-    if (keys.some((k) => seenKey.has(k))) continue;
-    keys.forEach((k) => seenKey.add(k));
+    const keys = dedupKeys(v.w, v.r0 ?? v.r);
+    if (keys.some((k) => seen0.has(k))) continue;
+    keys.forEach((k) => seen0.add(k));
     rawVocab.push(v);
   }
+  // pass 2 on the corrected readings: 運転/うんてんする (N4) and 運転/うんてん (N3) are the same word
+  const seen = new Set<string>();
+  rawVocab.forEach((v, i) => {
+    const keys = dedupKeys(v.w, v.r);
+    if (keys.some((k) => seen.has(k))) droppedRow.add(i);
+    keys.forEach((k) => seen.add(k));
+  });
 }
-log('vocab rows', rawVocab0.length, '-> deduped', rawVocab.length);
+log('vocab rows', rawVocab0.length, '-> deduped', rawVocab.length, '- merged after reading fixes', droppedRow.size);
 
 // ---------------------------------------------------------------- 3. pitch accent
 const accent = new Map<string, number[]>();
@@ -159,6 +177,7 @@ const vocabIdx = new Map<string, number[]>(); // form -> raw vocab indexes
 const addIdx = (k: string, i: number) => (vocabIdx.get(k) ?? vocabIdx.set(k, []).get(k)!).push(i);
 const jmFor: (JmWord | undefined)[] = rawVocab.map((v) => findJm(v.w.replace(/[～〜]/g, ''), v.r.replace(/[～〜]/g, '')));
 rawVocab.forEach((v, i) => {
+  if (droppedRow.has(i)) return;
   const forms = new Set<string>([v.w, ...(v.alt ?? [])].map((x) => x.replace(/[～〜]|\(.*?\)/g, '')));
   const uk = jmFor[i]?.sense.some((s) => s.misc.includes('uk')) || !/[一-龯]/.test(v.w);
   if (uk) forms.add(hira(v.r));
@@ -239,6 +258,7 @@ const idOf = new Array<string>(rawVocab.length);
 const levelCount: Record<number, number> = {};
 rawVocab.forEach((v, i) => { levelCount[v.l] = (levelCount[v.l] ?? 0) + 1; idOf[i] = `v${v.l}-${String(levelCount[v.l]).padStart(4, '0')}`; });
 for (const i of order) {
+  if (droppedRow.has(i)) continue;
   const v = rawVocab[i];
   const j = jmFor[i];
   rankCounter[v.l] = (rankCounter[v.l] ?? 0) + 1;

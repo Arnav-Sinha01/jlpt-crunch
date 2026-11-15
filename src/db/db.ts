@@ -73,6 +73,10 @@ export interface MistakeRow {
   chosen: string;
   correct: string;
   ts: number;
+  /** the word the wrong option belongs to, when it's a real word (confusion pairs) */
+  chosenId?: string;
+  /** why the chosen option was wrong */
+  why?: string;
 }
 
 export interface SettingRow {
