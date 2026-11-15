@@ -3,7 +3,7 @@
  * writes the narration script for the audio step, tokenizes the transcript, and writes public/data/listening.json.
  * Audio timings from pipeline/build-listening-audio.py are merged in when they match the current script.
  *
- * Usage: tsx pipeline/build-listening.ts [--readings] [--where 漢字]
+ * Usage: tsx pipeline/build-listening.ts [--readings [n3]] [--where 漢字]
  * Full build with audio: npm run build-listening-audio
  */
 import fs from 'node:fs';
@@ -22,6 +22,10 @@ const fail = (id: string, msg: string) => { failed = true; console.error(`[liste
 const warn = (id: string, msg: string) => console.warn(`[listening] warning ${id}: ${msg}`);
 const where = process.argv.includes('--where') ? process.argv[process.argv.indexOf('--where') + 1] : '';
 const readings = new Map<string, Map<string, number>>();
+/** --readings n3 lists readings from content/listening/n3.ts only */
+const readArg = process.argv[process.argv.indexOf('--readings') + 1];
+const readOnly = process.argv.includes('--readings') && readArg && !readArg.startsWith('--') ? readArg : '';
+let collecting = true;
 
 const FIX: Record<string, string> = { 日本: 'にほん', 一人: 'ひとり', 二人: 'ふたり', 入り口: 'いりぐち', 出口: 'でぐち', 一日中: 'いちにちじゅう', 夜中: 'よなか', 物: 'もの' };
 function toks(s: string): Token[] {
@@ -31,7 +35,7 @@ function toks(s: string): Token[] {
   for (const tk of t) {
     if (FIX[tk[0]] && !s.includes(`{${tk[0]}|`)) tk[2] = FIX[tk[0]];
     const [surf, , r] = tk;
-    if (/[一-龯々]/.test(surf) && r) {
+    if (collecting && /[一-龯々]/.test(surf) && r) {
       const m = readings.get(surf) ?? readings.set(surf, new Map()).get(surf)!;
       m.set(r, (m.get(r) ?? 0) + 1);
     }
@@ -111,6 +115,7 @@ const items: ListenItem[] = [];
 const scripts: ScriptItem[] = [];
 const seen = new Set<string>();
 for (const f of files) {
+  collecting = !readOnly || f.startsWith(readOnly);
   const mod = await import(pathToFileURL(path.join(dir, f)).href);
   for (const src of (mod.items ?? []) as ListenSrc[]) {
     if (seen.has(src.id)) fail(src.id, `duplicate id (${f})`);
