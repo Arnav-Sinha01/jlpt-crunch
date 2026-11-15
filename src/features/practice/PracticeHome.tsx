@@ -3,6 +3,7 @@ import { Card, PageTitle } from '../../components/ui';
 
 const LIVE: { to: string; jp: string; title: string; text: string }[] = [
   { to: '/practice/vocab', jp: '語彙', title: 'Vocab mondai', text: 'All five question types in the JLPT format: 漢字読み, 表記 and 文脈規定 from real sentences, plus 200 hand-written 言い換え and 140 用法 items for N5–N3, with a note on every option.' },
+  { to: '/practice/reading', jp: '読解', title: 'Reading', text: 'Original passages in the exam format for N5, N4 and N3: short notes, mid-length essays, long opinion pieces and 情報検索 notices and timetables. Timed to exam pace, tap-to-look-up words, an explanation for every question and a full translation.' },
   { to: '/practice/conjugation', jp: '活用', title: 'Conjugation drill', text: 'ます/ない/た/て, potential, passive, causative, causative-passive, conditionals and adjectives. Type or multiple choice, with your weak forms tracked.' },
   { to: '/mistakes', jp: '誤', title: 'Mistake notebook', text: 'Everything you got wrong, grouped by item, with the traps you fall for most and a drill for word and kanji pairs you mix up.' },
   { to: '/grammar/practice?l=3', jp: '文法', title: 'Grammar quiz', text: '文法形式 and ★ ordering questions from every grammar point, N5–N3, filterable by level, tier and what you\'ve started.' },
@@ -11,7 +12,7 @@ const LIVE: { to: string; jp: string; title: string; text: string }[] = [
 ];
 const SOON = [
   'Custom quiz builder with saved presets',
-  'Reading passages and listening, per level',
+  'Listening, per level',
   'Timed N5 / N4 / N3 mock tests with real section scoring',
 ];
 

@@ -78,7 +78,7 @@ export interface TombRow {
 export interface MistakeRow {
   id?: number;
   itemId: string;
-  track: Track;
+  track: Track | 'reading' | 'listening';
   kind: string; // question type
   prompt: string;
   chosen: string;

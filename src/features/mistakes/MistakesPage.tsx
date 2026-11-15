@@ -14,6 +14,7 @@ import { Toks } from '../practice/VocabMondai';
 const KIND_LABEL: Record<string, string> = {
   review: 'SRS review', conjugation: '活用 conjugation', 'mondai-yomi': '漢字読み', 'mondai-hyouki': '表記', 'mondai-bunmyaku': '文脈規定', 'mondai-iikae': '言い換え', 'mondai-youhou': '用法',
   'grammar-choice': '文法形式', 'grammar-order': '★ order', 'kana-speed': 'kana speed', 'pair-word': 'pair drill', 'pair-kanji': 'pair drill', anatomy: 'anatomy check',
+  'reading-short': '読解 短文', 'reading-mid': '読解 中文', 'reading-long': '読解 長文', 'reading-info': '情報検索',
 };
 const PAIR_STATS = 'pairStats';
 type PairStats = Record<string, { ok: number; n: number; streak: number }>;
@@ -68,7 +69,9 @@ function Stat({ n, label }: { n: number; label: string }) {
 function Notebook({ rows }: { rows: MistakeRow[] }) {
   // lesson titles for anatomy checks (subscribing re-renders once they arrive)
   const anatomy = useData((d) => d.anatomy);
+  const reading = useData((d) => d.reading);
   useEffect(() => { if (!anatomy && rows.some((r) => r.itemId.startsWith('a:'))) void useData.getState().loadAnatomy(); }, [anatomy, rows]);
+  useEffect(() => { if (!reading && rows.some((r) => r.itemId.startsWith('r:'))) void useData.getState().loadReading(); }, [reading, rows]);
   const [track, setTrack] = useState('all');
   const [period, setPeriod] = useState<Period>('all');
   const [showFixed, setShowFixed] = useState(false);
@@ -94,7 +97,7 @@ function Notebook({ rows }: { rows: MistakeRow[] }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented value={track} onChange={setTrack} options={[{ value: 'all', label: 'All' }, { value: 'vocab', label: 'Vocab' }, { value: 'kanji', label: 'Kanji' }, { value: 'grammar', label: 'Grammar' }, { value: 'kana', label: 'Kana' }]} />
+        <Segmented value={track} onChange={setTrack} options={[{ value: 'all', label: 'All' }, { value: 'vocab', label: 'Vocab' }, { value: 'kanji', label: 'Kanji' }, { value: 'grammar', label: 'Grammar' }, { value: 'reading', label: 'Reading' }, { value: 'kana', label: 'Kana' }]} />
         <Segmented value={period} onChange={setPeriod} options={[{ value: 'today', label: 'Today' }, { value: 'week', label: '7 days' }, { value: 'all', label: 'All time' }]} />
         <label className="flex items-center gap-1.5 text-sm text-muted"><input type="checkbox" checked={showFixed} onChange={(e) => setShowFixed(e.target.checked)} /> show fixed</label>
       </div>

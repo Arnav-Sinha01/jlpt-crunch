@@ -111,3 +111,22 @@ export interface GrammarPoint {
   corpus?: number[]; // extra Tatoeba sentence ids that match this pattern
   rank: number;
 }
+
+/** 読解: a run of tokens, underlined (u = 0 plain underline, 1.. numbered ①②) or not */
+export interface RRun { t: Token[]; u?: number }
+/** one line of a passage: p text, h heading, r right-aligned, li bullet, tr/th table row, note footnote */
+export interface RBlock { k: 'p' | 'h' | 'r' | 'li' | 'tr' | 'th' | 'note'; c: RRun[][]; gap?: 1 }
+export interface RQuestion { q: Token[]; o: Token[][]; why: string } // o[0] is the answer
+export type PassageKind = 'short' | 'mid' | 'long' | 'info';
+export interface Passage {
+  id: string;
+  l: Level;
+  kind: PassageKind;
+  title: string;
+  b: RBlock[];
+  qs: RQuestion[];
+  en: string;
+  /** length in characters and the exam-pace time for it */
+  chars: number;
+  sec: number;
+}

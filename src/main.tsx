@@ -23,6 +23,7 @@ import { ComingSoon } from './features/soon/ComingSoon';
 import { PracticeHome } from './features/practice/PracticeHome';
 import { ConjugationDrill } from './features/practice/Conjugation';
 import { VocabMondai } from './features/practice/VocabMondai';
+import { ReadingHome, ReadingPassage } from './features/reading/ReadingPages';
 import { MistakesPage, PairDrill } from './features/mistakes/MistakesPage';
 import { AnatomyHome, AnatomyLessonPage } from './features/anatomy/AnatomyPages';
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
@@ -56,6 +57,8 @@ const router = createBrowserRouter([
       { path: 'practice', element: <PracticeHome /> },
       { path: 'practice/conjugation', element: <ConjugationDrill /> },
       { path: 'practice/vocab', element: <VocabMondai /> },
+      { path: 'practice/reading', element: <ReadingHome /> },
+      { path: 'practice/reading/:id', element: <ReadingPassage /> },
       { path: 'mistakes', element: <MistakesPage /> },
       { path: 'mistakes/drill', element: <PairDrill /> },
       { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['Vocab mondai: 言い換え類義, 用法', 'Custom quiz builder with saved presets', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },

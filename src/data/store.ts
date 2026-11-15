@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AnatomyLesson, GrammarPoint, KanjiEntry, Sentence, VocabEntry, VocabQData } from './types';
+import type { AnatomyLesson, GrammarPoint, KanjiEntry, Passage, Sentence, VocabEntry, VocabQData } from './types';
 import { KANA, type KanaItem } from './kana';
 
 const base = import.meta.env.BASE_URL;
@@ -20,9 +20,11 @@ interface DataState {
   grammarSentences?: Map<number, Sentence>;
   anatomy?: AnatomyLesson[];
   vocabq?: VocabQData;
+  reading?: Passage[];
   load: () => Promise<void>;
   loadAnatomy: () => Promise<AnatomyLesson[]>;
   loadVocabQ: () => Promise<VocabQData>;
+  loadReading: () => Promise<Passage[]>;
   loadSentences: () => Promise<Map<number, Sentence>>;
   loadGrammarSentences: () => Promise<Map<number, Sentence>>;
 }
@@ -31,6 +33,7 @@ let sentencesPromise: Promise<Map<number, Sentence>> | undefined;
 let grammarSentPromise: Promise<Map<number, Sentence>> | undefined;
 let anatomyPromise: Promise<AnatomyLesson[]> | undefined;
 let vocabqPromise: Promise<VocabQData> | undefined;
+let readingPromise: Promise<Passage[]> | undefined;
 
 export const useData = create<DataState>((set, get) => ({
   ready: false,
@@ -101,6 +104,14 @@ export const useData = create<DataState>((set, get) => ({
     }
     return vocabqPromise;
   },
+  loadReading() {
+    if (!readingPromise) {
+      readingPromise = fetch(dataUrl('reading.json'))
+        .then((r) => r.json() as Promise<Passage[]>)
+        .then((d) => { set({ reading: d }); return d; });
+    }
+    return readingPromise;
+  },
 }));
 
 // ---------------------------------------------------------------- unified study items
@@ -148,6 +159,7 @@ export const extraWordId = (w: string, r: string) => `w:${w}|${r}`;
 
 export function itemLabel(itemId: string): string {
   if (itemId.startsWith('w:')) { const [w, r] = itemId.slice(2).split('|'); return w === r ? w : `${w}（${r}）`; }
+  if (itemId.startsWith('r:')) { const p = useData.getState().reading?.find((x) => x.id === itemId.slice(2)); return p ? `読解 N${p.l}: ${p.title}` : `読解 ${itemId.slice(2)}`; }
   if (itemId.startsWith('a:')) return `${useData.getState().anatomy?.find((l) => l.id === itemId.slice(2))?.title ?? itemId.slice(2)} (sentence anatomy)`;
   const r = resolveItem(itemId);
   if (!r) return itemId;
@@ -162,6 +174,7 @@ export function itemHref(itemId: string): string {
   if (itemId.startsWith('k:')) return `/kanji/${encodeURIComponent(itemId.slice(2))}`;
   if (itemId.startsWith('g:')) return `/grammar/${encodeURIComponent(itemId.slice(2))}`;
   if (itemId.startsWith('a:')) return `/anatomy/${itemId.slice(2)}`;
+  if (itemId.startsWith('r:')) return `/practice/reading/${itemId.slice(2)}`;
   if (itemId.startsWith('w:')) return `/practice/vocab?set=weak&l=0`;
   return `/vocab/${itemId}`;
 }

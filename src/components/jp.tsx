@@ -68,11 +68,11 @@ const POS_COLOR: Record<string, string> = {
   prt: 'text-sky-600 dark:text-sky-300', aux: 'text-violet-600 dark:text-violet-300', conj: 'text-orange-600 dark:text-orange-300',
 };
 
-function TokenView({ t, onPick, highlight, hideRt }: { t: Token; onPick: (t: Token) => void; highlight?: boolean; hideRt?: boolean }) {
+export function TokenView({ t, onPick, highlight, hideRt, plain }: { t: Token; onPick: (t: Token) => void; highlight?: boolean; hideRt?: boolean; plain?: boolean }) {
   const [surf, , read, pos] = t;
   const segs = hasKanji(surf) ? alignFurigana(surf, read) : [{ text: surf }];
   return (
-    <span onClick={(e) => { e.stopPropagation(); onPick(t); }} className={cx('cursor-pointer rounded px-[1px] hover:bg-panel2', POS_COLOR[pos], highlight && 'bg-accent/15 underline decoration-accent decoration-2 underline-offset-4', hideRt && 'rt-off')}>
+    <span onClick={(e) => { e.stopPropagation(); onPick(t); }} className={cx('cursor-pointer rounded px-[1px] hover:bg-panel2', !plain && POS_COLOR[pos], highlight && 'bg-accent/15 underline decoration-accent decoration-2 underline-offset-4', hideRt && 'rt-off')}>
       {segs.map((s, i) => (s.rt ? <ruby key={i}>{s.text}<rt>{s.rt}</rt></ruby> : <span key={i}>{s.text}</span>))}
     </span>
   );
@@ -84,9 +84,7 @@ export function SentenceView({ s, highlightWord, showEnglish = false, big = fals
   const hideReading = useHideReading();
   const [en, setEn] = useState(showEnglish);
   const [pick, setPick] = useState<Token | null>(null);
-  const byForm = useData((d) => d.vocabByForm);
   const hlForms = highlightWord ? new Set([highlightWord.w, highlightWord.r, ...(highlightWord.alt ?? [])].map((x) => x.replace(/[～〜]/g, ''))) : undefined;
-  const matches = pick ? (byForm.get(pick[1]) ?? byForm.get(pick[0]) ?? []) : [];
   return (
     <div className="rounded-lg border border-line bg-panel2/50 p-3">
       <div className="flex items-start gap-2">
@@ -96,20 +94,28 @@ export function SentenceView({ s, highlightWord, showEnglish = false, big = fals
         <AudioBtn text={s.j} />
       </div>
       <button className="mt-1 text-left text-sm text-muted hover:text-ink" onClick={() => setEn((x) => !x)}>{en ? s.e : 'Show translation'}</button>
-      {pick && (
-        <div className="mt-2 rounded-md border border-line bg-panel p-2 text-sm">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="jp text-lg">{pick[0]}</span>
-            {pick[1] !== pick[0] && <span className="text-muted">dictionary form <span className="jp text-ink">{pick[1]}</span></span>}
-            <span className="jp text-muted">{pick[2]}</span>
-            <span className="rounded bg-panel2 px-1.5 text-xs">{POS_LABEL[pick[3]] ?? pick[3]}{pick[4] ? ` · ${pick[4]}` : ''}{pick[5] ? ` · ${pick[5]}` : ''}</span>
-          </div>
-          {matches.slice(0, 3).map((v) => (
-            <Link key={v.id} to={`/vocab/${v.id}`} className="mt-1 block text-accent hover:underline">N{v.l} · <span className="jp">{v.w}</span> — {v.m}</Link>
-          ))}
-          {!matches.length && <div className="mt-1 text-xs text-muted">Not in the N5–N3 list (particle, name, inflection or higher-level word).</div>}
-        </div>
-      )}
+      {pick && <TokenInfo pick={pick} />}
+    </div>
+  );
+}
+
+/** What a tapped token is: dictionary form, reading, part of speech, and the list words it can be. */
+export function TokenInfo({ pick, className, onClose }: { pick: Token; className?: string; onClose?: () => void }) {
+  const byForm = useData((d) => d.vocabByForm);
+  const matches = byForm.get(pick[1]) ?? byForm.get(pick[0]) ?? [];
+  return (
+    <div className={cx('mt-2 rounded-md border border-line bg-panel p-2 text-sm', className)}>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="jp text-lg">{pick[0]}</span>
+        {pick[1] !== pick[0] && <span className="text-muted">dictionary form <span className="jp text-ink">{pick[1]}</span></span>}
+        <span className="jp text-muted">{pick[2]}</span>
+        <span className="rounded bg-panel2 px-1.5 text-xs">{POS_LABEL[pick[3]] ?? pick[3]}{pick[4] ? ` · ${pick[4]}` : ''}{pick[5] ? ` · ${pick[5]}` : ''}</span>
+        {onClose && <button className="ml-auto text-xs text-muted hover:text-ink" onClick={onClose}>close ✕</button>}
+      </div>
+      {matches.slice(0, 3).map((v) => (
+        <Link key={v.id} to={`/vocab/${v.id}`} className="mt-1 block text-accent hover:underline">N{v.l} · <span className="jp">{v.w}</span> — {v.m}</Link>
+      ))}
+      {!matches.length && <div className="mt-1 text-xs text-muted">Not in the N5–N3 list (particle, name, inflection or higher-level word).</div>}
     </div>
   );
 }
