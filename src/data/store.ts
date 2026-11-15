@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AnatomyLesson, GrammarPoint, KanjiEntry, Passage, Sentence, VocabEntry, VocabQData } from './types';
+import type { AnatomyLesson, GrammarPoint, KanjiEntry, ListenItem, Passage, Sentence, VocabEntry, VocabQData } from './types';
 import { KANA, type KanaItem } from './kana';
 
 const base = import.meta.env.BASE_URL;
@@ -21,10 +21,12 @@ interface DataState {
   anatomy?: AnatomyLesson[];
   vocabq?: VocabQData;
   reading?: Passage[];
+  listening?: ListenItem[];
   load: () => Promise<void>;
   loadAnatomy: () => Promise<AnatomyLesson[]>;
   loadVocabQ: () => Promise<VocabQData>;
   loadReading: () => Promise<Passage[]>;
+  loadListening: () => Promise<ListenItem[]>;
   loadSentences: () => Promise<Map<number, Sentence>>;
   loadGrammarSentences: () => Promise<Map<number, Sentence>>;
 }
@@ -34,6 +36,7 @@ let grammarSentPromise: Promise<Map<number, Sentence>> | undefined;
 let anatomyPromise: Promise<AnatomyLesson[]> | undefined;
 let vocabqPromise: Promise<VocabQData> | undefined;
 let readingPromise: Promise<Passage[]> | undefined;
+let listeningPromise: Promise<ListenItem[]> | undefined;
 
 export const useData = create<DataState>((set, get) => ({
   ready: false,
@@ -104,6 +107,15 @@ export const useData = create<DataState>((set, get) => ({
     }
     return vocabqPromise;
   },
+  loadListening() {
+    if (!listeningPromise) {
+      listeningPromise = fetch(dataUrl('listening.json'))
+        .then((r) => r.json() as Promise<ListenItem[]>)
+        .then((d) => { set({ listening: d }); return d; })
+        .catch((e) => { listeningPromise = undefined; throw e; });
+    }
+    return listeningPromise;
+  },
   loadReading() {
     if (!readingPromise) {
       readingPromise = fetch(dataUrl('reading.json'))
@@ -160,6 +172,7 @@ export const extraWordId = (w: string, r: string) => `w:${w}|${r}`;
 export function itemLabel(itemId: string): string {
   if (itemId.startsWith('w:')) { const [w, r] = itemId.slice(2).split('|'); return w === r ? w : `${w}（${r}）`; }
   if (itemId.startsWith('r:')) { const p = useData.getState().reading?.find((x) => x.id === itemId.slice(2)); return p ? `読解 N${p.l}: ${p.title}` : `読解 ${itemId.slice(2)}`; }
+  if (itemId.startsWith('l:')) { const id = itemId.slice(2); return `聴解 N${id[1]} ${LISTEN_KIND_JP[LISTEN_LETTER[id[3]]] ?? ''} ${Number(id.slice(4))}`; }
   if (itemId.startsWith('a:')) return `${useData.getState().anatomy?.find((l) => l.id === itemId.slice(2))?.title ?? itemId.slice(2)} (sentence anatomy)`;
   const r = resolveItem(itemId);
   if (!r) return itemId;
@@ -175,6 +188,10 @@ export function itemHref(itemId: string): string {
   if (itemId.startsWith('g:')) return `/grammar/${encodeURIComponent(itemId.slice(2))}`;
   if (itemId.startsWith('a:')) return `/anatomy/${itemId.slice(2)}`;
   if (itemId.startsWith('r:')) return `/practice/reading/${itemId.slice(2)}`;
+  if (itemId.startsWith('l:')) return `/practice/listening/${itemId.slice(2)}`;
   if (itemId.startsWith('w:')) return `/practice/vocab?set=weak&l=0`;
   return `/vocab/${itemId}`;
 }
+
+export const LISTEN_LETTER: Record<string, string> = { k: 'kadai', p: 'point', g: 'gaiyo', h: 'hatsuwa', s: 'sokuji' };
+export const LISTEN_KIND_JP: Record<string, string> = { kadai: '課題理解', point: 'ポイント理解', gaiyo: '概要理解', hatsuwa: '発話表現', sokuji: '即時応答' };

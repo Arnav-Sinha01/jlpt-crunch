@@ -104,7 +104,7 @@ function shuffle4(): number[] {
 }
 
 /** Tokens with furigana per the setting (or none in exam style), each tappable for a look-up. */
-function Words({ t, onPick, exam }: { t: Token[]; onPick: (t: Token) => void; exam: boolean }) {
+export function Words({ t, onPick, exam }: { t: Token[]; onPick: (t: Token) => void; exam: boolean }) {
   const furi = useSettings((s) => s.s.furigana);
   const hide = useHideReading();
   return <>{t.map((tk, i) => (tk[0] === ' ' || tk[0] === '　' ? <span key={i}>{tk[0]}</span>

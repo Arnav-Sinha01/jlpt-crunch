@@ -29,6 +29,7 @@ import { AnatomyHome, AnatomyLessonPage } from './features/anatomy/AnatomyPages'
 import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
 
 import { StudyHome } from './features/study/StudyHome';
+import { ListeningHome, ListeningItemPage, ListeningPlay } from './features/listening/ListeningPages';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -61,6 +62,9 @@ const router = createBrowserRouter([
       { path: 'practice', element: <PracticeHome /> },
       { path: 'practice/conjugation', element: <ConjugationDrill /> },
       { path: 'practice/vocab', element: <VocabMondai /> },
+      { path: 'practice/listening', element: <ListeningHome /> },
+      { path: 'practice/listening/play', element: <ListeningPlay /> },
+      { path: 'practice/listening/:id', element: <ListeningItemPage /> },
       { path: 'practice/reading', element: <ReadingHome /> },
       { path: 'practice/reading/:id', element: <ReadingPassage /> },
       { path: 'mistakes', element: <MistakesPage /> },

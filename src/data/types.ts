@@ -130,3 +130,30 @@ export interface Passage {
   chars: number;
   sec: number;
 }
+
+// ---------------------------------------------------------------- listening (public/data/listening.json)
+export type ListenKind = 'kadai' | 'point' | 'gaiyo' | 'hatsuwa' | 'sokuji';
+export type Speaker = 'N' | 'F' | 'M' | 'F2' | 'M2';
+/** a timed stretch of the audio: k = setup / question / second question / line / option, i = its index */
+export interface LSeg { k: 's' | 'q' | 'q2' | 'l' | 'o'; i: number; a: number; b: number }
+export interface ListenItem {
+  id: string;
+  l: Level;
+  kind: ListenKind;
+  setup: Token[];
+  q: Token[];
+  lines: { s: Speaker; t: Token[] }[];
+  /** options in the order they are printed / spoken */
+  o: Token[][];
+  /** index of the correct option */
+  a: number;
+  why: string;
+  en: string;
+  scene?: string;
+  /** options are only heard, not printed (gaiyo, hatsuwa, sokuji) */
+  spoken: boolean;
+  /** audio file under data/, present once audio is built */
+  audio?: string;
+  dur?: number;
+  segs?: LSeg[];
+}
