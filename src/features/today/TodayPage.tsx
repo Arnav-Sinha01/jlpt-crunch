@@ -24,6 +24,8 @@ export const AREAS: Record<Area, { name: string; jp: string }> = {
 export const RECOMMENDED: Area[] = ['vocab', 'grammar', 'listening', 'reading', 'kanji', 'kana'];
 /** daily practice targets (2 passages a day covers every N3 passage before the exam) */
 const READ_PER_DAY = 2, LISTEN_PER_DAY = 6;
+/** full mock tests every day for this many days before the eve (1–4 Dec for a 6 Dec exam) */
+export const MOCK_DAYS = 4;
 
 const START: { title: string; decks: string[]; sub: string; optional?: boolean }[] = [
   { title: 'Kana check', decks: ['hira', 'kata'], sub: 'Type the reading of each hiragana and katakana. Slow answers count as “don’t know”, because speed matters on the exam. About 5 minutes.' },
@@ -72,6 +74,8 @@ export function TodayPage() {
   const order: Area[] = [...focus, ...RECOMMENDED.filter((a) => !focus.includes(a))];
   const toggleFocus = (a: Area) => set('focus', focus.includes(a) ? focus.filter((f) => f !== a) : [...focus, a]);
   const track = (t: string) => stats.find((y) => y.track === t)!;
+  /** the last days before the eve: one full timed mock a day */
+  const mocksDaily = phase === 'consolidate' || (phase === 'learn' && toExam <= MOCK_DAYS + 1);
 
   return (
     <div className="space-y-4">
@@ -178,7 +182,7 @@ export function TodayPage() {
             const lastN3 = x.mocks.find((m) => m.l === 3);
             const recent = x.mocks.some((m) => Date.now() - m.ts < 4 * 864e5);
             const lastLine = lastN3 ? ` Last N3 ${lastN3.type === 'full' ? 'mock' : 'mini mock'}: ${lastN3.total}/180${lastN3.pass ? ' (pass)' : ''}.` : '';
-            if (phase === 'consolidate' || phase === 'taper') {
+            if (mocksDaily || phase === 'taper') {
               return (
                 <PlanRow n={order.length + 3} title="Mock test" jp="模試" done={phase === 'taper' ? today.length > 0 : today.some((m) => m.type === 'full')}
                   line={(phase === 'taper' ? 'Optional today: a mini mock to stay sharp, nothing heavy.' : 'One full timed N3 mock test today (2 h 20 min). Review every wrong answer afterwards.') + lastLine}
@@ -186,7 +190,7 @@ export function TodayPage() {
               );
             }
             // while learning: a 20-minute check now and then shows which section needs the time
-            if (recent && !today.length) return null;
+            if (phase !== 'learn' || (recent && !today.length)) return null;
             return (
               <PlanRow n={order.length + 3} dim={!today.length} title={x.mocks.length ? 'Mini mock (optional)' : 'Where do you stand? (optional)'} jp="模試" done={today.length > 0}
                 line={(x.mocks.length ? 'Every few days: a 20-minute N3 mini mock to check your weakest section.' : 'A 20-minute N3 mini mock before you start gives a baseline score per section.') + lastLine}
@@ -201,7 +205,7 @@ export function TodayPage() {
         )}
       </Card>
 
-      <Priorities stats={stats} reading={x.reading} listening={x.listening} bunsho={x.bunsho} decks={deckPct} phase={phase} mockToday={x.mocks.some((m) => m.type === 'full' && dayKey(new Date(m.ts)) === dayKey())} />
+      <Priorities stats={stats} reading={x.reading} listening={x.listening} bunsho={x.bunsho} decks={deckPct} mocksDaily={mocksDaily} mockToday={x.mocks.some((m) => m.type === 'full' && dayKey(new Date(m.ts)) === dayKey())} />
 
       {x.pinned && x.pinned.length > 0 && (
         <Card title="Pinned notes" right={<Link to="/notes" className="text-sm text-accent">all notes →</Link>}>
@@ -246,7 +250,7 @@ function PlanRow({ n, title, jp, line, actions, done, dim, progress }: { n: numb
   );
 }
 
-function Priorities({ stats, reading, listening, bunsho, decks, phase, mockToday }: { stats: TrackStats[]; reading: PStat; listening: PStat; bunsho: PStat; decks: (k: string[]) => { done: number; total: number; ok: boolean }; phase: string; mockToday: boolean }) {
+function Priorities({ stats, reading, listening, bunsho, decks, mocksDaily, mockToday }: { stats: TrackStats[]; reading: PStat; listening: PStat; bunsho: PStat; decks: (k: string[]) => { done: number; total: number; ok: boolean }; mocksDaily: boolean; mockToday: boolean }) {
   const lv = (t: string, l: number) => stats.find((y) => y.track === t)?.byLevel[l] ?? { total: 0, withCard: 0 };
   const lvl = (m: PStat, l: number) => Object.keys(m).filter((id) => id.startsWith(`n${l}-`)).length;
   const found = decks(['v5', 'k5', 'g5', 'v4', 'k4', 'g4']);
@@ -260,7 +264,7 @@ function Priorities({ stats, reading, listening, bunsho, decks, phase, mockToday
     { title: 'Passage grammar', why: '4 questions where a blank only makes sense from the whole text. A few passages teach the patterns: linking words, こそあ, endings.', done: lvl(bunsho, 3), total: PASSAGE_GRAMMAR_TOTAL[3], to: '/practice/bunsho', w: 0.55 },
     { title: 'N3 vocabulary', why: '35 questions, and every reading and listening question depends on words. Taught most frequent first.', done: lv('vocab', 3).withCard, total: lv('vocab', 3).total, to: '/learn?track=vocab', w: 0.9 },
     { title: 'N3 kanji', why: '14 of the vocab questions test kanji readings and spellings. Learn them through the words that use them.', done: lv('kanji', 3).withCard, total: lv('kanji', 3).total, to: '/learn?track=kanji', w: 0.6 },
-    ...(phase === 'consolidate' ? [{ title: 'Mock tests', why: 'Timed full tests show which section is closest to the 19-point line. Fix that section first.', done: mockToday ? 1 : 0, total: 1, to: '/practice/mock', w: 1.5 }] : []),
+    ...(mocksDaily ? [{ title: 'Mock tests', why: 'Timed full tests show which section is closest to the 19-point line. Fix that section first.', done: mockToday ? 1 : 0, total: 1, to: '/practice/mock', w: 1.5 }] : []),
   ].filter((p) => p.total > 0)
     .map((p) => ({ ...p, score: p.w * (1 - Math.min(1, p.done / p.total)) }))
     .filter((p) => p.score > 0.02)

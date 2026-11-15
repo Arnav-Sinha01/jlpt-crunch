@@ -1,6 +1,11 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useData } from '../../data/store';
 import { Card, Kbd, PageTitle, Segmented } from '../../components/ui';
+import { planDates } from '../../srs/study';
+import { addDays, daysBetween, fmtDay } from '../../lib/dates';
+import { SHEETS } from '../cheatsheets/sheets';
+import { MOCK_DAYS } from '../today/TodayPage';
 
 type Tab = 'start' | 'numbers' | 'format' | 'memory' | 'strategy' | 'keys';
 
@@ -8,10 +13,10 @@ export function GuidePage() {
   const [tab, setTab] = useState<Tab>('start');
   return (
     <div className="space-y-4">
-      <PageTitle sub="How to use this app, how much you need, how the exam works, and how to remember things faster.">Guide & strategy</PageTitle>
+      <PageTitle sub="How to start, where everything is, how the exam works, how to use your time on it, and how to remember things faster.">Guide & strategy</PageTitle>
       <Segmented value={tab} onChange={setTab} options={[
-        { value: 'start', label: 'Start here' }, { value: 'numbers', label: 'The numbers' }, { value: 'format', label: 'Exam format' },
-        { value: 'memory', label: 'Memory techniques' }, { value: 'strategy', label: 'Exam-day strategy' }, { value: 'keys', label: 'Shortcuts' },
+        { value: 'start', label: 'Start here' }, { value: 'format', label: 'Exam format' }, { value: 'strategy', label: 'Exam strategy' },
+        { value: 'numbers', label: 'The numbers' }, { value: 'memory', label: 'Memory techniques' }, { value: 'keys', label: 'Shortcuts' },
       ]} />
       {tab === 'start' && <Start />}
       {tab === 'numbers' && <Numbers />}
@@ -26,38 +31,108 @@ export function GuidePage() {
 const P = ({ children }: { children: ReactNode }) => <p className="text-sm leading-relaxed">{children}</p>;
 
 function Start() {
+  const d = planDates();
+  const cut = fmtDay(d.newCutoff, { month: 'short', day: 'numeric' });
+  const cons = fmtDay(addDays(d.newCutoff, 1), { month: 'short', day: 'numeric' });
+  const consEnd = fmtDay(addDays(d.examDay, -2), { month: 'short', day: 'numeric' });
+  const mocksFrom = fmtDay(addDays(d.examDay, -(MOCK_DAYS + 1)), { month: 'short', day: 'numeric' });
+  const eve = fmtDay(addDays(d.examDay, -1), { month: 'short', day: 'numeric' });
+  const exam = fmtDay(d.examDay, { weekday: 'short', month: 'short', day: 'numeric' });
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Card title="The daily loop">
-        <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li><b>Reviews first.</b> Clear everything due. New items stay locked until you do (you can change this in Settings).</li>
-          <li><b>New items to the minimum.</b> The Today page shows each track’s minimum. It’s calculated so you finish everything by the cutoff day, and it re-balances every day based on what you actually did. Falling behind spreads the gap across the remaining days; getting ahead lowers future quotas.</li>
-          <li><b>One practice block</b> (from Phase 2/3): grammar quiz, reading or listening.</li>
-          <li><b>Notes.</b> Anything confusing gets a sticky note (<Kbd>N</Kbd>). Review pinned notes on the Today page.</li>
+    <div className="space-y-4">
+      <Card title="Your first session (about an hour)">
+        <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+          <li><b>Settings</b>: check the exam date ({exam}), how many minutes a day you can study, and furigana (“Smart” hides readings for words you already know). On a second device, set up sync there too.</li>
+          <li><b>Knowledge checks</b> (<Link className="text-accent underline" to="/">Today</Link> → Start here): kana, then N5, then N4. Tap “know” only if the reading and meaning come instantly. Nothing gets skipped: known items still come back for quick checks.</li>
+          <li><b>Baseline</b> (optional, 20 min): an <Link className="text-accent underline" to="/practice/mock">N3 mini mock</Link>. It shows which of the three sections is weakest, so you know where the time should go.</li>
+          <li><b>First lessons</b>: Today → Learn new. The app teaches the most-tested items first and quizzes you right away.</li>
         </ol>
       </Card>
-      <Card title="Day 1: calibrate">
-        <P>Do the <b>knowledge check</b> (Today → Start here) in this order: hiragana → katakana → N5 vocab and kanji → N4 → N3. You passed N4, so most N5/N4 items will be “known”. That takes them out of your new-item quota without skipping them: every known item still gets spaced verification reviews and appears in quizzes and mock tests. Be strict with yourself. Only press “know” if the reading AND meaning come instantly.</P>
-        <P>Spot-checks pop up every few answers. If you miss one, the item flips back to “don’t know”. Your spot-check accuracy tells you how well you judge your own knowledge.</P>
+
+      <Card title="Every day after that: work down the Today page">
+        <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+          <li><b>Reviews</b> first. They are the items you are about to forget; skipping them costs more time later.</li>
+          <li><b>Learn new</b> up to each area’s minimum. The minimum is worked out so you finish by {cut}, and it adjusts every day to what you actually did.</li>
+          <li><b>Practice</b>: reading and listening every day (2 passages, 6 listening questions), plus whatever “What matters most right now” puts at the top.</li>
+          <li><b>Mistakes</b>: a quick look at the notebook. The same traps come back on the test.</li>
+        </ol>
+        <p className="mt-2 text-sm text-muted">Want to push one thing (say grammar, or katakana)? Tap it under <b>Focus on</b> at the top of Today’s plan. It moves to the top and the rest stays below.</p>
       </Card>
-      <Card title="The 21-day shape">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li><b>Learn phase (to the cutoff day):</b> new vocab, kanji and grammar every day, plus reviews and short practice.</li>
-          <li><b>Consolidate (the last 2–3 days before the eve):</b> no new items. A full mock test daily, mistake notebook, leeches, and weak-spot drills.</li>
-          <li><b>Taper (day before):</b> light review, read the exam strategy, sleep early.</li>
+
+      <Card title={`The ${daysBetween(d.today, d.examDay)} days ahead`}>
+        <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+          <li><b>Until {cut}: learn.</b> New vocab, kanji and grammar every day, reviews, reading and listening. A mini mock every few days.</li>
+          <li><b>From {mocksFrom}: one full N3 mock a day</b> (2 h 20 min), then its mistakes and your weakest section.</li>
+          {daysBetween(addDays(d.newCutoff, 1), addDays(d.examDay, -2)) >= 0 && <li><b>{cons === consEnd ? cons : `${cons} – ${consEnd}`}: consolidate.</b> No new items: the day’s mock, mistakes, weak spots and reviews.</li>}
+          <li><b>{eve}: taper.</b> Light review, the cheat sheet, the strategy tab here. Pack your bag and sleep early.</li>
+          <li><b>{exam}: the exam.</b></li>
         </ul>
       </Card>
-      <Card title="Card types">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li><b>Vocab:</b> see the word, type the reading (romaji turns into kana), check, then grade how well you knew the meaning. Words usually written in kana are tested on meaning only.</li>
-          <li><b>Kanji:</b> recall the meaning and one reading, then self-grade. Kanji pages show sound families and look-alikes, which are your best weapons for 漢字読み and 表記.</li>
-          <li><b>Kana:</b> type romaji; it’s graded automatically.</li>
-          <li><b>Grades:</b> Again = didn’t know · Hard = knew it, slowly · Good = knew it · Easy = instant. Be honest: “Good” on a guess wastes a review later.</li>
-        </ul>
+
+      <Card title="Where everything is">
+        <div className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          {MAP.map(([group, rows]) => (
+            <div key={group}>
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{group}</div>
+              <ul className="space-y-1">
+                {rows.map(([to, name, what]) => <li key={to}><Link to={to} className="font-medium text-accent hover:underline">{name}</Link> <span className="text-muted">· {what}</span></li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-muted">On the phone the bottom bar has Today, Review, Study and Practice; everything else is under ☰ More. <Kbd>Ctrl K</Kbd> (or Search under More) finds any word, kanji or grammar point.</p>
       </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card title="Card types and grades">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li><b>Vocab:</b> type the reading (romaji turns into kana), then grade how well you knew the meaning. Words usually written in kana are tested on meaning only.</li>
+            <li><b>Kanji:</b> recall the meaning and one reading, then grade yourself.</li>
+            <li><b>Kana:</b> type the romaji; it is graded for you.</li>
+            <li><b>Grades:</b> Again = didn’t know · Hard = knew it slowly · Good = knew it · Easy = instant. Be honest: “Good” on a guess costs a review later.</li>
+          </ul>
+        </Card>
+        <Card title="When something confuses you">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Tap any Japanese word in reading, listening transcripts or examples for its reading and meaning.</li>
+            <li>A sentence you can’t parse: <Link className="text-accent underline" to="/anatomy">How sentences work</Link> has short lessons on particles, conjugations, clauses and keigo.</li>
+            <li>Write it down: <Kbd>N</Kbd> opens a sticky note attached to whatever is on screen. Pin it and it shows on Today.</li>
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }
+
+const MAP: [string, [string, string, string][]][] = [
+  ['Daily', [
+    ['/', 'Today', 'the plan for today, what matters most, progress'],
+    ['/review', 'Review', 'everything due, all areas mixed'],
+    ['/learn', 'Learn new', 'new items, most important first'],
+  ]],
+  ['Study (learn and look things up)', [
+    ['/kana', 'Kana', 'charts, look-alikes, speed drills'],
+    ['/vocab', 'Vocabulary', 'every N5–N3 word with audio and examples'],
+    ['/kanji', 'Kanji', 'readings, parts, look-alikes'],
+    ['/grammar', 'Grammar', 'every point explained, with comparisons'],
+    ['/anatomy', 'How sentences work', 'the mechanics, one short lesson at a time'],
+    ['/cheatsheets', 'Cheat sheets', 'one printable page per level'],
+  ]],
+  ['Practice (exam-style questions)', [
+    ['/practice/vocab', 'Vocab questions', 'all five 文字・語彙 question types'],
+    ['/grammar/practice?l=3', 'Grammar quiz', '文法形式 and ★ ordering'],
+    ['/practice/bunsho', 'Passage grammar', '文章の文法: blanks in a text'],
+    ['/practice/reading', 'Reading', 'short, mid, long and notices, timed'],
+    ['/practice/listening', 'Listening', 'every listening format, with audio'],
+    ['/practice/mock', 'Mock tests', 'the full timed test, or a 20-minute mini'],
+  ]],
+  ['Tools', [
+    ['/mistakes', 'Mistake notebook', 'every wrong answer and the traps you fall for'],
+    ['/notes', 'Sticky notes', 'your own notes, pinned ones on Today'],
+    ['/stats', 'Stats', 'retention, time and forecasts'],
+    ['/settings', 'Settings', 'exam date, furigana, sync between devices, Anki audio'],
+  ]],
+];
 
 function Numbers() {
   const { vocab, studyKanji } = useData();
@@ -94,25 +169,22 @@ function Numbers() {
 function Format() {
   return (
     <div className="space-y-4">
-      <Card title="N3: 140 minutes, 3 scored sections (0–60 each)">
-        <div className="grid gap-4 md:grid-cols-3">
-          <div><div className="font-semibold">言語知識 文字・語彙 · 30 min</div><ul className="mt-1 list-disc pl-5 text-sm">
-            <li>漢字読み kanji reading (~8)</li><li>表記 writing in kanji (~6)</li><li>文脈規定 word in context (~11)</li><li>言い換え類義 paraphrase (~5)</li><li>用法 usage (~5)</li></ul></div>
-          <div><div className="font-semibold">言語知識 文法・読解 · 70 min</div><ul className="mt-1 list-disc pl-5 text-sm">
-            <li>文法形式の判断 choose the grammar (~13)</li><li>文の組み立て ★ sentence order (~5)</li><li>文章の文法 grammar in a passage (~5)</li><li>内容理解 short (~4), mid (~6), long (~4) passages</li><li>情報検索 information search (~2)</li></ul></div>
-          <div><div className="font-semibold">聴解 listening · 40 min</div><ul className="mt-1 list-disc pl-5 text-sm">
-            <li>課題理解 task-based (~6)</li><li>ポイント理解 key points (~6)</li><li>概要理解 overall gist (~3)</li><li>発話表現 what do you say? (~4)</li><li>即時応答 quick response (~9)</li></ul></div>
-        </div>
-        <p className="mt-3 text-sm">Scoring: language knowledge (vocab + grammar) 0–60, reading 0–60, listening 0–60. <b>Pass = 95/180 overall AND at least 19 in every section.</b> Question counts are approximate, from the official samples.</p>
-      </Card>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title="N4: 115 minutes">
-          <P>Vocabulary 25 min · Grammar & Reading 55 min · Listening 35 min. Scored as language knowledge + reading together (0–120) and listening (0–60). Pass 90/180, with minimums of 38 and 19. Similar question types to N3 without 概要理解, with shorter passages.</P>
-        </Card>
-        <Card title="N5: 90 minutes">
-          <P>Vocabulary 20 min · Grammar & Reading 40 min · Listening 30 min. Scored as language knowledge + reading (0–120) and listening (0–60). Pass 80/180, with minimums of 38 and 19.</P>
-        </Card>
-      </div>
+      {([3, 4, 5] as const).map((l) => {
+        const sh = SHEETS[l];
+        const total = sh.format.reduce((a, r) => a + Number(r[1].replace(/\D/g, '')), 0);
+        return (
+          <Card key={l} title={`N${l}: ${total} minutes`}>
+            <div className="-mx-1 overflow-x-auto px-1">
+              <table className="w-full text-sm">
+                <thead><tr className="text-left text-muted"><th className="py-1 pr-3 font-normal">Section</th><th className="pr-3 font-normal">Time</th><th className="pr-3 font-normal">Questions</th><th className="font-normal">Question types</th></tr></thead>
+                <tbody>{sh.format.map((r) => <tr key={r[0]} className="border-t border-line"><td className="jp whitespace-nowrap py-1.5 pr-3 font-medium">{r[0]}</td><td className="whitespace-nowrap pr-3">{r[1]}</td><td className="pr-3">{r[2]}</td><td className="text-muted">{r[3]}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm font-medium">{sh.pass}</p>
+          </Card>
+        );
+      })}
+      <p className="text-xs text-muted">Question counts follow jlpt.jp and match recent papers (checked against the July 2026 N3 test). The JLPT reports scaled scores, so the same number of right answers can be worth a few points more or less on a different paper.</p>
       <Card title="What each vocab question type really tests">
         <ul className="list-disc space-y-1 pl-5 text-sm">
           <li><b>漢字読み:</b> wrong answers differ by voicing (かんけい/がんけい), long vowels (しょうかい/しょかい), small っ/ゃ, and on vs kun. Typing readings trains exactly this.</li>
@@ -142,43 +214,72 @@ function Memory() {
   return <div className="grid gap-4 md:grid-cols-2">{tips.map(([t, b]) => <Card key={t} title={t}><P>{b}</P></Card>)}</div>;
 }
 
+const BUDGET: [string, string, string][] = [
+  ['言語知識（文字・語彙）30 min', '漢字読み + 表記 (14): ~20 s each · 文脈規定 (11): ~40 s · 言い換え (5): ~40 s · 用法 (5): ~1 min', '≈ 21 min, leaving ~9 min to go back over marked ones'],
+  ['文法・読解 70 min: grammar', '文法形式 (13): ~30 s · ★ order (5): ~1 min · 文章の文法 (4): ~4 min for the text', '≈ 15 min. Start reading by minute 15–20'],
+  ['文法・読解 70 min: reading', '短文 ×4: ~3 min each · 中文 ×2: ~7 min each · 長文: ~12 min · 情報検索: ~7 min', '≈ 45 min, leaving ~10 min spare'],
+  ['聴解 40 min', 'The recordings set the pace. Use every pause to read the next options', 'Answer, then let it go'],
+];
+
 function Strategy() {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Card title="Time management">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>Vocab (30 min, ~35 questions): under 1 minute each. Don’t get stuck; mark a guess and move on.</li>
-          <li>Grammar & reading (70 min): do grammar in ~20 min, leaving ~50 for reading. Long passages first is a trap. Go in order but watch the clock.</li>
-          <li>Wrong answers cost nothing. <b>Never leave a blank.</b></li>
-        </ul>
+    <div className="space-y-4">
+      <Card title="N3 time budget">
+        <div className="-mx-1 overflow-x-auto px-1">
+          <table className="w-full text-sm">
+            <tbody>{BUDGET.map(([a, b, c]) => <tr key={a} className="border-b border-line align-top last:border-0"><td className="jp py-2 pr-3 font-medium">{a}</td><td className="py-2 pr-3">{b}</td><td className="py-2 text-muted">{c}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted">N4 and N5 have the same shape with less text: keep vocab under ~45 s a question and start reading with at least half of the grammar-and-reading time left.</p>
       </Card>
-      <Card title="★ sentence-order questions">
-        <P>Don’t try to build the whole sentence. Find the pairs that must connect (a noun + its particle, a verb form + the grammar it needs, a modifier + its noun), then fit the chunks into the blanks. Only the ★ position is scored, so double-check what lands there.</P>
-      </Card>
-      <Card title="Listening">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>Read the answer choices during the pause before each question plays.</li>
-          <li>課題理解: listen for what the person does <b>first</b> or <b>next</b>. Plans change mid-conversation, so the final decision is what counts.</li>
-          <li>即時応答 is fast and has no pictures. Decide instantly, then forget it and focus on the next one.</li>
-          <li>Recover from a missed question at once. Dwelling on it costs you the next two.</li>
-        </ul>
-      </Card>
-      <Card title="Reading">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>Read the question first, then the passage.</li>
-          <li>The answer is usually paraphrased, not copied. Matching words in a choice is often a trap.</li>
-          <li>情報検索 (notices, tables): scan for the conditions in the question (day, price, age) and ignore everything else.</li>
-          <li>Watch for しかし／つまり／ところが: the writer’s point usually follows them.</li>
-        </ul>
-      </Card>
-      <Card title="Last week checklist">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>Test voucher (受験票) with photo, pencils (HB), eraser, analog watch, ID.</li>
-          <li>Check the venue and route; arrive 30 minutes early.</li>
-          <li>Do one full mock at the real exam time of day.</li>
-          <li>No new material in the final 2–3 days. Review mistakes and pinned notes.</li>
-        </ul>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card title="The rules that are worth points">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li><b>Never leave a blank.</b> Wrong answers cost nothing; a guess among four is a 25% chance, among two a 50% chance.</li>
+            <li><b>Each section has a 19-point floor.</b> A great total still fails with one weak section, so don’t give up on any of them.</li>
+            <li>Stuck after about a minute? Pick your best guess, mark it, move on, come back at the end.</li>
+            <li>In reading, a passage worth 3–4 questions deserves more time than a 1-question one.</li>
+          </ul>
+        </Card>
+        <Card title="★ sentence-order questions">
+          <P>Don’t try to build the whole sentence. Find the pieces that must connect (a noun + its particle, a verb form + the grammar it needs, a modifier + its noun), then fit the chunks in. Only the ★ slot is scored, so check what lands there.</P>
+        </Card>
+        <Card title="Listening">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Read the printed options in every pause before the recording starts.</li>
+            <li>課題理解: plans change. The answer is the final decision (じゃあ / それなら / 〜にします), often what to do <b>first</b>.</li>
+            <li>ポイント理解: the question tells you what to listen for (a reason, a feeling). The other options are mentioned too, just not as the answer.</li>
+            <li>概要理解: listen for the speaker’s overall opinion near the end, after でも / つまり / ですから.</li>
+            <li>即時応答 is fast. Decide what kind of line it is (question, request, apology, complaint) before the replies start, answer at once, then forget it.</li>
+            <li>Missed one? Let it go immediately. Dwelling on it costs you the next two.</li>
+          </ul>
+        </Card>
+        <Card title="Reading">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Read the question first, then the passage.</li>
+            <li>The answer is paraphrased, not copied. An option that repeats words from the text is often a trap.</li>
+            <li>An option can be true in real life and still be wrong: only what the passage says counts.</li>
+            <li>情報検索 (notices, tables): note the conditions in the question (day, age, price) and scan only the matching rows.</li>
+            <li>The writer’s point usually follows しかし / つまり / 結局, or ends with 〜と思う, 〜のではないだろうか, 〜べきだ.</li>
+          </ul>
+        </Card>
+        <Card title="The last week">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>One full mock a day, at the same time of day as your real test if you can (the start time is on your test voucher).</li>
+            <li>No new material in the last 2–3 days. Go over mistakes, pinned notes and the N3 <Link className="text-accent underline" to="/cheatsheets/3">cheat sheet</Link>.</li>
+            <li>Check the venue and the route; plan to arrive 30 minutes early.</li>
+            <li>Sleep. Memory consolidates overnight, and a tired brain loses easy listening points.</li>
+          </ul>
+        </Card>
+        <Card title="On the day">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Bring: test voucher (受験票) with photo, photo ID, HB pencils, eraser, a watch (phones must be off).</li>
+            <li>Eat beforehand and take water and a snack for the breaks.</li>
+            <li>Fill in the answer sheet as you go, and check the question number matches the row.</li>
+            <li>Between sections, don’t talk about answers. Reset for the next one.</li>
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -186,7 +287,7 @@ function Strategy() {
 function Keys() {
   const rows: [string, string][] = [
     ['Ctrl K or /', 'Search everything'], ['N', 'New sticky note (attaches to the item on screen)'], ['Space / Enter', 'Reveal answer · then grade Good'],
-    ['1 2 3 4', 'Again / Hard / Good / Easy'], ['R', 'Replay word audio'], ['→ / K', 'Knowledge check: know it'], ['← / D', 'Knowledge check: don’t know'], ['Z', 'Knowledge check: undo'],
+    ['1 2 3 4', 'Again / Hard / Good / Easy · in questions and mocks: choose that option'], ['← / →', 'Mock test: previous / next question'], ['R', 'Replay word audio'], ['→ / K', 'Knowledge check: know it'], ['← / D', 'Knowledge check: don’t know'], ['Z', 'Knowledge check: undo'],
   ];
   return <Card><table className="w-full text-sm"><tbody>{rows.map(([k, d]) => <tr key={k} className="border-b border-line last:border-0"><td className="py-2 pr-4"><Kbd>{k}</Kbd></td><td>{d}</td></tr>)}</tbody></table></Card>;
 }
