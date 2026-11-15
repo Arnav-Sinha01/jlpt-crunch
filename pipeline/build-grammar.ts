@@ -83,6 +83,8 @@ for (const l of levels) {
     for (const [j] of p.e) {
       if (/\{[^|}]*\|\}|\{\|/.test(j)) { failed = true; console.error(`[N${l}] ${p.id}: empty furigana override in "${j}"`); }
     }
+    const kanaRuby = JSON.stringify(p).match(/\{[぀-ヿ]+\|[^}]*\}/);
+    if (kanaRuby) { failed = true; console.error(`[N${l}] ${p.id}: furigana on kana-only text ${kanaRuby[0]}`); }
     const ex: GrammarExample[] = p.e.map(([j, e, lit]) => { const { plain, t } = tokenize(j); return { j: plain, e, ...(lit ? { lit } : {}), t }; });
     const q: GrammarQuiz[] = p.q.map((x) => (x[0] === '★'
       ? { k: 'o' as const, b: x[1], parts: [...x[2]], af: x[3], star: x[4], ...(x[5] ? { en: x[5] } : {}) }
