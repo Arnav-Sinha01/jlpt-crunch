@@ -1,0 +1,71 @@
+import { StrictMode, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { registerSW } from 'virtual:pwa-register';
+import './index.css';
+import { Layout } from './components/Layout';
+import { useData } from './data/store';
+import { useSettings } from './lib/settings';
+import { useActivityTimer } from './lib/activity';
+import { TodayPage } from './features/today/TodayPage';
+import { ReviewPage } from './features/review/ReviewPage';
+import { LearnPage } from './features/learn/LearnPage';
+import { SweepPage } from './features/sweep/SweepPage';
+import { KanaPage } from './features/kana/KanaPage';
+import { VocabDetail, VocabList } from './features/vocab/VocabPages';
+import { KanjiDetail, KanjiList } from './features/kanji/KanjiPages';
+import { NotesPage } from './features/notes/NotesPage';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { StatsPage } from './features/stats/StatsPage';
+import { GuidePage } from './features/guide/GuidePage';
+import { ComingSoon } from './features/soon/ComingSoon';
+
+registerSW({ immediate: true });
+
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <Layout />,
+    children: [
+      { index: true, element: <TodayPage /> },
+      { path: 'review', element: <ReviewPage /> },
+      { path: 'learn', element: <LearnPage /> },
+      { path: 'sweep', element: <SweepPage /> },
+      { path: 'kana', element: <KanaPage /> },
+      { path: 'vocab', element: <VocabList /> },
+      { path: 'vocab/:id', element: <VocabDetail /> },
+      { path: 'kanji', element: <KanjiList /> },
+      { path: 'kanji/:ch', element: <KanjiDetail /> },
+      { path: 'grammar/*', element: <ComingSoon title="Grammar" jp="文法" items={['Full N5, N4 and N3 grammar at equal depth: formation, nuance, analogies, 4–6 examples with literal glosses', 'vs-comparisons (ように/ために, ばかり/だけ/しか, そうだ/らしい/ようだ…)', 'JLPT-style 文法形式, ★ ordering and passage-grammar quizzes, all on SRS', 'Sentence anatomy course + conjugation drills for every form']} /> },
+      { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['All vocab mondai: 漢字読み, 表記, 文脈規定, 言い換え, 用法', 'Custom quiz builder with saved presets', 'Mistake notebook + confusion-pair drills', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },
+      { path: 'notes', element: <NotesPage /> },
+      { path: 'stats', element: <StatsPage /> },
+      { path: 'guide', element: <GuidePage /> },
+      { path: 'settings', element: <SettingsPage /> },
+    ],
+  },
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });
+
+function App() {
+  const { ready, error, load } = useData();
+  const settings = useSettings();
+  useActivityTimer();
+  useEffect(() => { void settings.load(); void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const dark = settings.s.theme === 'dark' || (settings.s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      root.classList.toggle('dark', dark);
+    };
+    apply();
+    root.dataset.jpfont = settings.s.jpFont;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [settings.s.theme, settings.s.jpFont]);
+  if (error) return <div className="p-8 text-rose-600">Failed to load data: {error}</div>;
+  if (!ready || !settings.loaded) return <div className="flex min-h-dvh items-center justify-center"><div className="jp animate-pulse text-4xl text-muted">読み込み中…</div></div>;
+  return <RouterProvider router={router} />;
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

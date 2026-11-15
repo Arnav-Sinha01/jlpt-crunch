@@ -1,0 +1,61 @@
+// Shared data types — used by both the build pipeline and the app.
+
+export type Level = 5 | 4 | 3;
+export const LEVELS: Level[] = [5, 4, 3];
+
+/** [surface, base form, reading (hiragana), pos code, pos detail, conjugation form] */
+export type Token = [string, string, string, string, string?, string?];
+
+export interface VocabEntry {
+  id: string; // e.g. "v5-0001"
+  l: Level;
+  w: string; // written form as in the JLPT list
+  r: string; // reading
+  m: string; // concise meaning
+  alt?: string[]; // alternative written forms
+  g?: string[]; // extra dictionary senses
+  p?: string[]; // JMdict part-of-speech codes (first sense)
+  uk?: 1; // usually written in kana
+  a?: number[]; // pitch accent (downstep mora; 0 = heiban)
+  f: number; // corpus frequency (# example sentences containing it)
+  k?: string[]; // kanji used in the word
+  s?: number[]; // example sentence ids
+  rank: number; // study priority within level (1 = first)
+}
+
+export interface KanjiPart {
+  e: string; // element
+  pos?: string; // left/right/top/bottom/...
+  phon?: 1; // phonetic (sound) component
+  rad?: 1; // radical
+}
+
+export interface KanjiEntry {
+  c: string;
+  l: number; // 5/4/3 = study level, 2/1 = beyond N3, 0 = unlisted
+  m: string[];
+  on: string[]; // katakana
+  kun: string[]; // hiragana, '.' marks okurigana
+  st: number; // strokes
+  gr?: number; // school grade
+  fr?: number; // newspaper frequency rank
+  parts?: KanjiPart[];
+  comp?: string[]; // all components (KRADFILE)
+  phon?: string; // phonetic component
+  fam?: string[]; // kanji sharing the phonetic component
+  look?: string[]; // look-alike kanji
+  v?: string[]; // vocab ids (N5–N3) containing this kanji
+  rank: number;
+}
+
+export interface Sentence {
+  id: number;
+  j: string;
+  e: string;
+  t: Token[];
+}
+
+export const POS_LABEL: Record<string, string> = {
+  n: 'noun', v: 'verb', adj: 'i-adjective', adv: 'adverb', prt: 'particle', aux: 'auxiliary',
+  adn: 'pre-noun adjectival', conj: 'conjunction', int: 'interjection', sym: 'symbol', pre: 'prefix', fil: 'filler',
+};

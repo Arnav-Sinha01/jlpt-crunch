@@ -1,0 +1,75 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/db';
+import { kanjiItemId, useData } from '../../data/store';
+import { statusOf, STATUS_LABEL, STATUS_STYLE } from '../../srs/study';
+import { useCurrentItem } from '../../lib/current';
+import { useStatusMap } from '../vocab/VocabPages';
+import { ItemNotes, KanjiInfo, MnemonicEditor } from '../../components/ItemPanels';
+import { Card, PageTitle, Segmented, cx } from '../../components/ui';
+
+export function KanjiList() {
+  const kanji = useData((d) => d.studyKanji);
+  const sm = useStatusMap('kanji');
+  const [level, setLevel] = useState<0 | 5 | 4 | 3>(0);
+  const [q, setQ] = useState('');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const list = useMemo(() => {
+    const ql = q.trim().toLowerCase();
+    return kanji.filter((k) => (!level || k.l === level) && (!ql || k.c === q.trim() || k.m.some((m) => m.includes(ql)) || k.on.some((o) => o.includes(q)) || k.kun.some((x) => x.includes(q))))
+      .sort((a, b) => b.l - a.l || a.rank - b.rank);
+  }, [kanji, level, q]);
+  return (
+    <div className="space-y-4">
+      <PageTitle sub={`${kanji.length} kanji for N5–N3. The exam tests them inside words, so learn the words too. Each kanji page shows its sound family and look-alikes.`}>Kanji 漢字</PageTitle>
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="filter: kanji, meaning, reading" className="jp min-w-48 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-accent" />
+        <Segmented value={level} onChange={setLevel} options={[{ value: 0, label: 'All' }, { value: 5, label: 'N5' }, { value: 4, label: 'N4' }, { value: 3, label: 'N3' }]} />
+        <Segmented value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} />
+      </div>
+      {view === 'grid' ? (
+        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10 lg:grid-cols-14">
+          {list.map((k) => (
+            <Link key={k.c} to={`/kanji/${encodeURIComponent(k.c)}`} title={k.m.join(', ')} className={cx('jp flex aspect-square items-center justify-center rounded-lg border text-2xl text-ink transition hover:border-accent', sm ? STATUS_STYLE[sm.status(kanjiItemId(k.c))] : 'border-line')}>{k.c}</Link>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {list.map((k) => (
+            <Link key={k.c} to={`/kanji/${encodeURIComponent(k.c)}`} className={cx('flex items-center gap-3 rounded-lg border px-3 py-2 hover:border-accent', sm ? STATUS_STYLE[sm.status(kanjiItemId(k.c))] : 'border-line')}>
+              <span className="jp text-3xl text-ink">{k.c}</span>
+              <span className="min-w-0 flex-1 text-sm"><span className="block truncate text-ink">{k.m.slice(0, 3).join(', ')}</span><span className="jp block truncate">{[...k.on, ...k.kun].slice(0, 5).join('・')}</span></span>
+              <span className="text-xs">N{k.l}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-3 text-xs text-muted">{Object.entries(STATUS_LABEL).map(([k, l]) => <span key={k} className={cx('rounded border px-1.5', STATUS_STYLE[k as keyof typeof STATUS_STYLE])}>{l}</span>)}</div>
+    </div>
+  );
+}
+
+export function KanjiDetail() {
+  const { ch = '' } = useParams();
+  const c = decodeURIComponent(ch);
+  const k = useData((d) => d.kanjiByChar.get(c));
+  const id = kanjiItemId(c);
+  const setItem = useCurrentItem((s) => s.setItem);
+  const card = useLiveQuery(() => db.cards.get(`${id}#kanji`), [id]);
+  const prog = useLiveQuery(() => db.progress.get(id), [id]);
+  useEffect(() => { setItem(id, c); return () => setItem(undefined); }, [id, c, setItem]);
+  if (!k) return <div className="text-muted">Kanji not found.</div>;
+  const st = statusOf(card, prog);
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div className="flex items-center justify-between text-sm">
+        <Link to="/kanji" className="text-muted hover:text-ink">← Kanji</Link>
+        {k.l >= 3 ? <span className={cx('rounded-md border px-2 py-0.5 text-xs', STATUS_STYLE[st])}>{STATUS_LABEL[st]}</span> : <span className="text-xs text-muted">Reference kanji (beyond the N3 list; appears in N3 words)</span>}
+      </div>
+      <Card><KanjiInfo k={k} /></Card>
+      {k.l >= 3 && <MnemonicEditor itemId={id} track="kanji" level={k.l} />}
+      <ItemNotes itemId={id} />
+    </div>
+  );
+}
