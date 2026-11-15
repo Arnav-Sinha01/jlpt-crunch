@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Card, PageTitle } from '../../components/ui';
+import { PageTitle } from '../../components/ui';
 
 const LIVE: { to: string; jp: string; title: string; text: string }[] = [
+  { to: '/practice/mock', jp: '模試', title: 'Mock tests', text: 'Timed N5, N4 and N3 tests in the real format: every section, question type and time limit, with an estimated score per section against the pass line and the 19-point minimums. A 20-minute mini mock for busy days.' },
   { to: '/practice/vocab', jp: '語彙', title: 'Vocab mondai', text: 'All five question types in the JLPT format: 漢字読み, 表記 and 文脈規定 from real sentences, plus 200 hand-written 言い換え and 140 用法 items for N5–N3, with a note on every option.' },
   { to: '/practice/reading', jp: '読解', title: 'Reading', text: 'Original passages in the exam format for N5, N4 and N3: short notes, mid-length essays, long opinion pieces and 情報検索 notices and timetables. Timed to exam pace, tap-to-look-up words, an explanation for every question and a full translation.' },
   { to: '/practice/listening', jp: '聴解', title: 'Listening', text: 'Every format of the real test for N5, N4 and N3, with natural voices. Exam mode plays each recording once; study mode lets you replay, slow down and replay single lines from the transcript.' },
@@ -11,10 +12,6 @@ const LIVE: { to: string; jp: string; title: string; text: string }[] = [
   { to: '/grammar/practice?l=3', jp: '文法', title: 'Grammar quiz', text: '文法形式 and ★ ordering questions from every grammar point, N5–N3, filterable by level, tier and what you\'ve started.' },
   { to: '/kana', jp: 'かな', title: 'Kana speed drills', text: 'Timed reading drills, confusable sets and katakana words.' },
   { to: '/sweep', jp: '診断', title: 'Knowledge check', text: 'A fast know / don’t-know pass over a whole level, so your daily work only covers what you don’t know.' },
-];
-const SOON = [
-  'Custom quiz builder with saved presets',
-  'Timed N5 / N4 / N3 mock tests with real section scoring',
 ];
 
 export function PracticeHome() {
@@ -29,9 +26,7 @@ export function PracticeHome() {
           </Link>
         ))}
       </div>
-      <Card title="Coming in the next build">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-muted">{SOON.map((s) => <li key={s}>{s}</li>)}</ul>
-      </Card>
+      <p className="text-xs text-muted">Every practice page has its own filters (level, question type, only what you’ve started, only what you’ve missed), so any custom set is one or two taps away.</p>
     </div>
   );
 }

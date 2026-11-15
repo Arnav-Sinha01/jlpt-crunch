@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import { Layout } from './components/Layout';
@@ -19,7 +19,6 @@ import { NotesPage } from './features/notes/NotesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { StatsPage } from './features/stats/StatsPage';
 import { GuidePage } from './features/guide/GuidePage';
-import { ComingSoon } from './features/soon/ComingSoon';
 import { PracticeHome } from './features/practice/PracticeHome';
 import { ConjugationDrill } from './features/practice/Conjugation';
 import { VocabMondai } from './features/practice/VocabMondai';
@@ -31,6 +30,7 @@ import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/gram
 import { StudyHome } from './features/study/StudyHome';
 import { ListeningHome, ListeningItemPage, ListeningPlay } from './features/listening/ListeningPages';
 import { BunshoHome, BunshoPassage } from './features/grammar/BunshoPages';
+import { MockHome, MockReport, MockRun } from './features/mock/MockPages';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -66,13 +66,16 @@ const router = createBrowserRouter([
       { path: 'practice/listening', element: <ListeningHome /> },
       { path: 'practice/listening/play', element: <ListeningPlay /> },
       { path: 'practice/listening/:id', element: <ListeningItemPage /> },
+      { path: 'practice/mock', element: <MockHome /> },
+      { path: 'practice/mock/run', element: <MockRun /> },
+      { path: 'practice/mock/report', element: <MockReport /> },
       { path: 'practice/bunsho', element: <BunshoHome /> },
       { path: 'practice/bunsho/:id', element: <BunshoPassage /> },
       { path: 'practice/reading', element: <ReadingHome /> },
       { path: 'practice/reading/:id', element: <ReadingPassage /> },
       { path: 'mistakes', element: <MistakesPage /> },
       { path: 'mistakes/drill', element: <PairDrill /> },
-      { path: 'practice/*', element: <ComingSoon title="Practice & quizzes" jp="練習" items={['Vocab mondai: 言い換え類義, 用法', 'Custom quiz builder with saved presets', 'Reading passages and listening per level', 'Timed N5 / N4 / N3 mock tests with real section scoring']} /> },
+      { path: 'practice/*', element: <Navigate to="/practice" replace /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },
       { path: 'guide', element: <GuidePage /> },

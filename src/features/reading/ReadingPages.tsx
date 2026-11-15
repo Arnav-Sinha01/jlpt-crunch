@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { useData } from '../../data/store';
-import type { Level, PassageKind, RBlock, RRun, Token } from '../../data/types';
+import type { Level, Passage, PassageKind, RBlock, RRun, Token } from '../../data/types';
 import { TokenInfo, TokenView } from '../../components/jp';
 import { Badge, Button, Card, Empty, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
 import { useSettings } from '../../lib/settings';
@@ -23,7 +23,7 @@ export const KIND_INFO: Record<PassageKind, { jp: string; en: string; hint: stri
   info: { jp: '情報検索', en: 'Information retrieval', hint: 'Notices, ads, timetables. Read the question first, then scan only the rows that match its conditions.' },
 };
 const KINDS: PassageKind[] = ['short', 'mid', 'long', 'info'];
-const INSTR: Record<Level, string> = {
+export const READ_INSTR: Record<Level, string> = {
   5: 'つぎの ぶんしょうを 読んで、しつもんに こたえて ください。こたえは、1・2・3・4から いちばん いい ものを 一つ えらんで ください。',
   4: 'つぎの 文章を 読んで、質問に 答えて ください。答えは、1・2・3・4から いちばん いい ものを 一つ えらんで ください。',
   3: 'つぎの文章を読んで、質問に答えなさい。答えは、1・2・3・4から最もよいものを一つえらびなさい。',
@@ -38,13 +38,13 @@ function useReading() {
   useEffect(() => { void useData.getState().loadReading(); }, []);
   return list;
 }
-const useStats = () => useLiveQuery(async () => ((await db.settings.get(READING_STATS))?.value ?? {}) as RStats, [], undefined as RStats | undefined);
+export const useRStats = () => useLiveQuery(async () => ((await db.settings.get(READING_STATS))?.value ?? {}) as RStats, [], undefined as RStats | undefined);
 
 // ---------------------------------------------------------------- list
 
 export function ReadingHome() {
   const list = useReading();
-  const stats = useStats() ?? {};
+  const stats = useRStats() ?? {};
   const nav = useNavigate();
   const [l, setL] = useState<Level>(() => { try { return (Number(localStorage.getItem(LEVEL_KEY)) || 3) as Level; } catch { return 3; } });
   const pick = (x: Level) => { setL(x); try { localStorage.setItem(LEVEL_KEY, String(x)); } catch { /* ignore */ } };
@@ -96,6 +96,22 @@ export function ReadingHome() {
 }
 
 // ---------------------------------------------------------------- passage
+
+/** Saves a finished passage: stats plus one mistake row per missed question. picks[i] indexes orders[i]. */
+export async function saveReadingResult(p: Passage, picks: (number | null)[], orders: number[][], sec: number) {
+  const right = (i: number) => picks[i] !== null && picks[i] !== undefined && orders[i][picks[i]!] === 0;
+  const ok = p.qs.filter((_, i) => right(i)).length;
+  const cur = ((await db.settings.get(READING_STATS))?.value ?? {}) as RStats;
+  await db.settings.put({ key: READING_STATS, value: { ...cur, [p.id]: { ok, n: p.qs.length, sec, ts: Date.now(), tries: (cur[p.id]?.tries ?? 0) + 1 } } });
+  const wrong = p.qs.map((q, i) => ({ q, i })).filter(({ i }) => !right(i));
+  if (wrong.length) {
+    await db.mistakes.bulkAdd(wrong.map(({ q, i }) => ({
+      itemId: `r:${p.id}`, track: 'reading' as const, kind: `reading-${p.kind}`, prompt: `${p.title}: ${plainT(q.q)}`,
+      chosen: picks[i] === null || picks[i] === undefined ? '(no answer)' : plainT(q.o[orders[i][picks[i]!]]), correct: plainT(q.o[0]), why: q.why, ts: Date.now() + i,
+    })));
+  }
+  return ok;
+}
 
 function shuffle4(): number[] {
   const a = [0, 1, 2, 3];
@@ -151,7 +167,7 @@ export function Blocks({ b, onPick, exam, blank }: { b: RBlock[]; onPick: (t: To
 export function ReadingPassage() {
   const { id = '' } = useParams();
   const list = useReading();
-  const stats = useStats();
+  const stats = useRStats();
   const nav = useNavigate();
   const p = list?.find((x) => x.id === id);
   const [picks, setPicks] = useState<(number | null)[]>([]);
@@ -187,16 +203,7 @@ export function ReadingPassage() {
     if (!p) return;
     const sec = Math.round((Date.now() - start) / 1000);
     setTook(sec); setChecked(true); setTok(null);
-    const ok = p.qs.filter((_, i) => picks[i] !== null && orders[i][picks[i]!] === 0).length;
-    const cur = ((await db.settings.get(READING_STATS))?.value ?? {}) as RStats;
-    await db.settings.put({ key: READING_STATS, value: { ...cur, [p.id]: { ok, n: p.qs.length, sec, ts: Date.now(), tries: (cur[p.id]?.tries ?? 0) + 1 } } });
-    const wrong = p.qs.map((q, i) => ({ q, i })).filter(({ i }) => picks[i] === null || orders[i][picks[i]!] !== 0);
-    if (wrong.length) {
-      await db.mistakes.bulkAdd(wrong.map(({ q, i }) => ({
-        itemId: `r:${p.id}`, track: 'reading' as const, kind: `reading-${p.kind}`, prompt: `${p.title}: ${plainT(q.q)}`,
-        chosen: picks[i] === null ? '(no answer)' : plainT(q.o[orders[i][picks[i]!]]), correct: plainT(q.o[0]), why: q.why, ts: Date.now() + i,
-      })));
-    }
+    await saveReadingResult(p, picks, orders, sec);
   };
 
   useEffect(() => {
@@ -235,7 +242,7 @@ export function ReadingPassage() {
       <div className={cx('grid gap-4', wide && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]')}>
         <div className={cx(wide && 'lg:sticky lg:top-4 lg:self-start')}>
           <Card>
-            <p className="jp mb-3 text-sm text-muted">{INSTR[p.l]}</p>
+            <p className="jp mb-3 text-sm text-muted">{READ_INSTR[p.l]}</p>
             <div className={cx('jp rounded-xl p-4 text-lg leading-[2.2] sm:text-xl sm:leading-[2.3]', p.kind === 'info' ? 'border-2 border-line' : 'bg-panel2/50', exam && 'furi-never', !exam && furiMode === 'never' && 'furi-never', !exam && furiMode === 'hover' && 'furi-hover')}>
               <Blocks b={p.b} onPick={setTok} exam={exam} />
             </div>

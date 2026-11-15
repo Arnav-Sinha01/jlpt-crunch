@@ -58,7 +58,7 @@ const MIX: Record<Level, Partial<Record<ListenKind, number>>> = {
   4: { kadai: 3, point: 2, hatsuwa: 2, sokuji: 3 },
   3: { kadai: 2, point: 2, gaiyo: 1, hatsuwa: 1, sokuji: 3 },
 };
-const SPK: Record<Speaker, string> = { N: 'Narrator', F: 'Woman', M: 'Man', F2: 'Woman 2', M2: 'Man 2' };
+export const SPK: Record<Speaker, string> = { N: 'Narrator', F: 'Woman', M: 'Man', F2: 'Woman 2', M2: 'Man 2' };
 const LEVEL_KEY = 'jlpt-listening-level';
 const MODE_KEY = 'jlpt-listening-mode';
 const AUDIO_CACHE = 'jlpt-data';
@@ -278,7 +278,7 @@ function Session({ queue }: { queue: ListenItem[] }) {
 
 // ---------------------------------------------------------------- one question
 
-function useAudio(path?: string) {
+export function useAudio(path?: string) {
   const el = useRef<HTMLAudioElement | null>(null);
   const stopAt = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
