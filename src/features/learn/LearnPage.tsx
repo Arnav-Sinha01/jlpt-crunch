@@ -18,7 +18,9 @@ export function LearnPage() {
   const [params, setParams] = useSearchParams();
   const track = (params.get('track') ?? 'vocab') as ItemTrack;
   const s = useSettings((x) => x.s);
-  const [levels, setLevels] = useState<'all' | 5 | 4 | 3>('all');
+  const lp = Number(params.get('l'));
+  const levels: 'all' | 5 | 4 | 3 = lp === 3 || lp === 4 || lp === 5 ? lp : 'all';
+  const setLevels = (v: 'all' | 5 | 4 | 3) => setParams(v === 'all' ? { track } : { track, l: String(v) }, { replace: true });
   const [stage, setStage] = useState<Stage>('pick');
   const [refs, setRefs] = useState<StudyRef[]>([]);
   const [idx, setIdx] = useState(0);
@@ -92,7 +94,7 @@ export function LearnPage() {
       <PageTitle sub="Each batch is a short lesson followed by your first review. Short-interval cards come back in the same session.">Learn new</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented value={track} onChange={(v) => setParams({ track: v })} options={[{ value: 'vocab', label: 'Vocabulary' }, { value: 'kanji', label: 'Kanji' }, { value: 'grammar', label: 'Grammar' }, { value: 'kana', label: 'Kana' }]} />
+          <Segmented value={track} onChange={(v) => setParams(levels === 'all' || v === 'kana' ? { track: v } : { track: v, l: String(levels) })} options={[{ value: 'vocab', label: 'Vocabulary' }, { value: 'kanji', label: 'Kanji' }, { value: 'grammar', label: 'Grammar' }, { value: 'kana', label: 'Kana' }]} />
           {track !== 'kana' && <Segmented value={levels} onChange={setLevels} options={[{ value: 'all', label: 'Priority order' }, { value: 5, label: 'N5' }, { value: 4, label: 'N4' }, { value: 3, label: 'N3' }]} />}
         </div>
         {ts && (
@@ -101,7 +103,22 @@ export function LearnPage() {
             <Progress value={ts.q.doneNew} max={ts.q.minNew || 1} />
           </div>
         )}
-        <p className="mt-3 text-sm text-muted">Priority order: items you marked “don’t know” in the sweep first, then N5 → N4 → N3, most frequent first. N5/N4 get exactly the same lessons as N3.</p>
+        <p className="mt-3 text-sm text-muted">Priority order: items you marked “don’t know” in the knowledge check first, then N5 → N4 → N3, most frequent first (grammar: ★S points first). N5/N4 get exactly the same lessons as N3.</p>
+        {(() => {
+          if (levels !== 'all' || track === 'kana' || !ts) return null;
+          // N5/N4 items neither checked nor started: Priority order would teach these as new before any N3 item
+          const open = [5, 4].reduce((a, l) => { const b = ts.byLevel[l]; return a + (b ? Math.max(0, b.total - Math.max(b.swept, b.withCard)) : 0); }, 0);
+          if (open < 30) return null;
+          return (
+            <div className="mt-3 rounded-lg bg-amber-500/15 p-3 text-sm">
+              <p><b>{open} N5/N4 {track === 'vocab' ? 'words' : track === 'kanji' ? 'kanji' : 'grammar points'} haven’t been checked yet</b>, so Priority order teaches them first, as full lessons. If you already know most of them (you passed N4), the knowledge check takes about 2 seconds an item instead, and only the ones you don’t know become lessons.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <LinkButton size="sm" variant="primary" to={`/sweep?track=${track}`}>Check N5/N4 first</LinkButton>
+                <Button size="sm" onClick={() => setLevels(3)}>Learn N3 now</Button>
+              </div>
+            </div>
+          );
+        })()}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {gate ? (
             <>

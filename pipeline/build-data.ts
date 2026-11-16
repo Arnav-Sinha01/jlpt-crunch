@@ -44,6 +44,11 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
+/** the source list gives a rare sense for a few words; these are the meanings the test uses */
+const MEANING_FIX: Record<string, string> = {
+  'より|より': 'than (comparison); from; more ~ (より多く)',
+};
+
 // ---------------------------------------------------------------- 1. vocab lists
 // r0: the reading as the source list had it, when we corrected it (ids are assigned from the original rows)
 interface RawVocab { l: Level; w: string; r: string; m: string; alt?: string[]; r0?: string }
@@ -69,7 +74,7 @@ for (const l of [5, 4, 3] as Level[]) {
     // いただく / 頂く: expression and reading swapped in the source list
     if (!/[一-龯]/.test(w) && /[一-龯]/.test(r)) [w, r] = [r, w];
     const alt = [...new Set(wsFull.slice(1))];
-    rawVocab0.push({ l, w, r, m: (m0 || '').trim(), ...(alt.length ? { alt } : {}), ...(rSrc !== r ? { r0: rSrc } : {}) });
+    rawVocab0.push({ l, w, r, m: MEANING_FIX[`${w}|${r}`] ?? (m0 || '').trim(), ...(alt.length ? { alt } : {}), ...(rSrc !== r ? { r0: rSrc } : {}) });
   }
 }
 // ---------------------------------------------------------------- 2. JMdict
@@ -185,12 +190,38 @@ rawVocab.forEach((v, i) => {
   for (const f of forms) if (f) addIdx(f, i);
 });
 const contentPos = new Set(['n', 'v', 'adj', 'adv', 'adn', 'conj', 'int']);
+/**
+ * One kana token can match several list words: なる → なる (become) / 鳴る / 生る, ある → 在る / 或, いる → 居る / 要る.
+ * Crediting all of them gave rare kanji spellings the frequency of the common word (生る ranked 3rd in N3).
+ * Credit the word the list writes exactly that way; else the ones whose part of speech fits; for verbs, the
+ * conjugation class the surface shows (い-て is 居る, いっ-て is 要る). A tie that is left splits the count, and
+ * such a sentence isn't used as an example for either word.
+ */
+const POS_FIT: Record<string, RegExp> = { n: /^(n|pn|adj-na|adj-no|vs)/, v: /^v/, adj: /^adj-i/, adn: /^adj-(pc|f)/, adv: /^adv/, conj: /^conj/, int: /^int/, prt: /^prt/, aux: /^(aux|cop)/ };
+const posOf = (vi: number) => jmFor[vi]?.sense[0]?.partOfSpeech ?? [];
+function whichWord(ids: number[], form: string, tk: Token): Map<number, number> {
+  const all = (xs: number[], share = 1) => new Map(xs.map((vi) => [vi, share]));
+  // a token written in kanji (円, 時間, 開く) already names its word: 円 and ～円 are the same word listed twice
+  if (ids.length < 2 || /[一-龯々〆ヶ]/.test(form)) return all(ids);
+  const exact = ids.filter((vi) => [rawVocab[vi].w, ...(rawVocab[vi].alt ?? [])].some((w) => w.replace(/[～〜]|\(.*?\)/g, '') === form));
+  if (exact.length) return all(exact);
+  const re = POS_FIT[tk[3]];
+  let fit = re ? ids.filter((vi) => posOf(vi).some((x) => re.test(x))) : [];
+  if (!fit.length) return new Map();
+  if (fit.length > 1 && tk[3] === 'v' && tk[1].endsWith('る') && tk[0] !== tk[1]) {
+    const stem = tk[1].slice(0, -1);
+    const cls = tk[0] === stem ? /^v1/ : tk[0].startsWith(stem) && 'らりっ'.includes(tk[0][stem.length]) ? /^v5/ : null;
+    const byCls = cls ? fit.filter((vi) => posOf(vi).some((x) => cls.test(x))) : [];
+    if (byCls.length) fit = byCls;
+  }
+  return all(fit, 1 / fit.length);
+}
 const hits: Map<number, Set<number>> = new Map(); // vocab index -> sentence ids
 const freq = new Array(rawVocab.length).fill(0);
 const sentenceKnown = new Map<number, { unknown: number; maxLevel: number; words: Set<number> }>();
 for (const [idStr, toks] of Object.entries(tokenized)) {
   const id = +idStr;
-  const found = new Set<number>();
+  const found = new Map<number, number>(); // vocab index -> share of this sentence's credit
   let unknown = 0;
   for (let i = 0; i < toks.length; i++) {
     let matched = false;
@@ -211,7 +242,7 @@ for (const [idStr, toks] of Object.entries(tokenized)) {
           return hira(rawVocab[vi].r.replace(/[～〜]|\(.*?\)/g, '')) === tk[2]; // reading must agree
         });
         if (ids?.length) {
-          for (const vi of ids) found.add(vi);
+          for (const [vi, w] of len === 1 ? whichWord(ids, form, toks[i]) : new Map(ids.map((x) => [x, 1]))) found.set(vi, Math.max(found.get(vi) ?? 0, w));
           matched = true;
           if (len > 1) i += len - 1;
           break;
@@ -221,8 +252,8 @@ for (const [idStr, toks] of Object.entries(tokenized)) {
     if (!matched && contentPos.has(toks[i][3]) && !/^[\d０-９]+$/.test(toks[i][0]) && toks[i][4] !== '固有名詞' && toks[i][4] !== '非自立' && toks[i][4] !== '数') unknown++;
   }
   let maxLevel = 5;
-  for (const vi of found) { freq[vi]++; (hits.get(vi) ?? hits.set(vi, new Set()).get(vi)!).add(id); maxLevel = Math.min(maxLevel, rawVocab[vi].l); }
-  sentenceKnown.set(id, { unknown, maxLevel, words: found });
+  for (const [vi, w] of found) { freq[vi] += w; if (w === 1) (hits.get(vi) ?? hits.set(vi, new Set()).get(vi)!).add(id); maxLevel = Math.min(maxLevel, rawVocab[vi].l); }
+  sentenceKnown.set(id, { unknown, maxLevel, words: new Set(found.keys()) });
 }
 
 // pick up to 3 sentences per word: no unknown words, nothing harder than the word's own level, ~8–25 chars
@@ -263,7 +294,7 @@ for (const i of order) {
   const v = rawVocab[i];
   const j = jmFor[i];
   rankCounter[v.l] = (rankCounter[v.l] ?? 0) + 1;
-  const e: VocabEntry = { id: idOf[i], l: v.l, w: v.w, r: v.r, m: v.m, f: freq[i], rank: rankCounter[v.l] };
+  const e: VocabEntry = { id: idOf[i], l: v.l, w: v.w, r: v.r, m: v.m, f: Math.round(freq[i]), rank: rankCounter[v.l] };
   if (v.alt) e.alt = v.alt;
   if (j) {
     const senses = j.sense.filter((s) => !s.appliesToKanji.length || s.appliesToKanji.includes('*') || s.appliesToKanji.includes(v.w));

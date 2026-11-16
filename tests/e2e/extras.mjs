@@ -116,6 +116,28 @@ res.readyBars = await ready.locator('.bg-ink').count();
 res.readyWeak = await ready.getByText('Weakest question types').count();
 await page.screenshot({ path: `${out}/${pre}extras-05-stats.png`, fullPage: true });
 
+// ---- priorities: Today's "N3 …" links open N3 directly; Priority order warns while N5/N4 are unchecked
+await page.goto(base + '/', { waitUntil: 'networkidle' });
+const pri = page.locator('section', { hasText: 'What matters most right now' });
+res.priorityLinks = await pri.locator('a[href*="/learn"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+await page.goto(base + '/learn?track=vocab', { waitUntil: 'networkidle' });
+const warn = page.getByText(/N5\/N4 words haven’t been checked yet/);
+await warn.waitFor({ timeout: 15000 });
+res.learnWarning = await warn.innerText();
+await page.screenshot({ path: `${out}/${pre}extras-06-learn-warning.png`, fullPage: true });
+await page.getByRole('button', { name: 'Learn N3 now' }).click();
+res.learnUrl = new URL(page.url()).search;
+res.warningGone = (await warn.count()) === 0;
+await page.getByRole('button', { name: /^Start a batch/ }).click();
+await page.waitForTimeout(800);
+res.firstLesson = (await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 160);
+await page.screenshot({ path: `${out}/${pre}extras-07-learn-n3.png`, fullPage: true });
+await page.goto(base + '/learn?track=grammar&l=3', { waitUntil: 'networkidle' });
+res.grammarN3Selected = await page.getByRole('button', { name: 'N3', exact: true }).getAttribute('aria-pressed');
+await page.getByRole('button', { name: /^Start a batch/ }).click();
+await page.waitForTimeout(800);
+res.firstGrammar = (await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 120);
+
 res.errors = errors;
 console.log(JSON.stringify(res, null, 1));
 await browser.close();

@@ -53,7 +53,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
   return (
     <div className={cx('inline-flex flex-wrap rounded-lg border border-line bg-panel2 p-0.5', className)}>
       {options.map((o) => (
-        <button key={String(o.value)} onClick={() => onChange(o.value)} className={cx('rounded-md px-2.5 py-1 text-sm transition', o.value === value ? 'bg-panel text-ink shadow-sm' : 'text-muted hover:text-ink')}>{o.label}</button>
+        <button key={String(o.value)} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={cx('rounded-md px-2.5 py-1 text-sm transition', o.value === value ? 'bg-panel text-ink shadow-sm' : 'text-muted hover:text-ink')}>{o.label}</button>
       ))}
     </div>
   );
