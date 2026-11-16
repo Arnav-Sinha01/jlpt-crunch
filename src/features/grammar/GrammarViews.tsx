@@ -9,18 +9,10 @@ import { useHideReading, type FuriMode } from '../../lib/known';
 import { parseMarks, stripMarks } from '../../lang/jp';
 import { SentenceView } from '../../components/jp';
 import { ItemNotes, MnemonicEditor } from '../../components/ItemPanels';
-import { Badge, Button, Kbd, LevelBadge, Progress, cx } from '../../components/ui';
+import { Button, Kbd, LevelBadge, Progress, cx } from '../../components/ui';
 
-export const TIER_LABEL: Record<string, string> = { S: 'core', A: 'important', B: 'good to know' };
-export const TIER_STYLE: Record<string, string> = {
-  S: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  A: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  B: 'bg-slate-500/15 text-muted',
-};
-
-export function TierBadge({ t }: { t: string }) {
-  return <Badge className={TIER_STYLE[t]}>{t} · {TIER_LABEL[t]}</Badge>;
-}
+import { TIER_LABEL, TIER_STYLE, TierBadge } from '../../components/Tier';
+export { TIER_LABEL, TIER_STYLE, TierBadge };
 
 /** Renders authored text with {漢字|よみ} furigana markup, honouring the furigana setting. */
 export function Marked({ text, className, furi }: { text: string; className?: string; furi?: FuriMode }) {

@@ -103,7 +103,7 @@ export function LearnPage() {
             <Progress value={ts.q.doneNew} max={ts.q.minNew || 1} />
           </div>
         )}
-        <p className="mt-3 text-sm text-muted">Priority order: items you marked “don’t know” in the knowledge check first, then N5 → N4 → N3, most frequent first (grammar: ★S points first). N5/N4 get exactly the same lessons as N3.</p>
+        <p className="mt-3 text-sm text-muted">Priority order: items you marked “don’t know” in the knowledge check first, then N5 → N4 → N3, and within each level S core → A important → B if you have time. N5/N4 get exactly the same lessons as N3.</p>
         {(() => {
           if (levels !== 'all' || track === 'kana' || !ts) return null;
           // N5/N4 items neither checked nor started: Priority order would teach these as new before any N3 item

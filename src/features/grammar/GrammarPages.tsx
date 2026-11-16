@@ -11,6 +11,7 @@ import { useCurrentItem } from '../../lib/current';
 import { useStatusMap } from '../vocab/VocabPages';
 import { Button, Card, LinkButton, PageTitle, Segmented, cx } from '../../components/ui';
 import { GrammarLesson, GrammarPractice, TierBadge, buildPractice, TIER_LABEL } from './GrammarViews';
+import { TIER_HINT } from '../../components/Tier';
 
 type LevelSel = 5 | 4 | 3;
 
@@ -60,7 +61,7 @@ export function GrammarHome() {
         if (!tl.length) return null;
         return (
           <div key={t}>
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted"><TierBadge t={t} /> {tl.length} points{t === 'S' && ' · learn these first'}</h2>
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted"><TierBadge t={t} /> {tl.length} points · {TIER_HINT[t]}</h2>
             <div className="grid gap-2 md:grid-cols-2">
               {tl.map((g) => <GrammarRow key={g.id} g={g} status={sm?.status(grammarItemId(g.id)) ?? 'new'} />)}
             </div>

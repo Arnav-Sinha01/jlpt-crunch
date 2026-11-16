@@ -9,6 +9,17 @@ import { AudioBtn, Furi, Pitch, SentenceView, StrokeOrder, WordHead } from './jp
 import { hasKanji } from '../lang/jp';
 import { Badge, LevelBadge, cx } from './ui';
 import { NOTE_COLORS } from './NoteQuickAdd';
+import { rankTier, TierBadge } from './Tier';
+
+/** priority tier of a word / study kanji within its level (see Tier.tsx) */
+function WordTier({ v }: { v: VocabEntry }) {
+  const vocab = useData((d) => d.vocab);
+  return <TierBadge t={rankTier(v, vocab)} />;
+}
+function KanjiTier({ k }: { k: KanjiEntry }) {
+  const all = useData((d) => d.studyKanji);
+  return k.l >= 3 && k.l <= 5 ? <TierBadge t={rankTier(k, all)} /> : null;
+}
 
 const POS_NAMES: Record<string, string> = {
   n: 'noun', v1: 'ichidan verb (る-verb)', v5u: 'godan verb (う)', v5k: 'godan verb (く)', 'v5k-s': 'godan verb (行く special)', v5g: 'godan verb (ぐ)', v5s: 'godan verb (す)',
@@ -84,7 +95,7 @@ export function VocabInfo({ v, sentences = 3, showHead = true }: { v: VocabEntry
           <div className="flex flex-wrap items-center justify-center gap-2">
             {(!hasKanji(v.w) || v.uk) ? null : <span className="sr-only">{v.r}</span>}
             <AudioBtn w={v.w} r={v.r} label="listen" />
-            <LevelBadge l={v.l} />
+            <LevelBadge l={v.l} /><WordTier v={v} />
           </div>
         </div>
       )}
@@ -113,7 +124,7 @@ export function KanjiInfo({ k, compact = false }: { k: KanjiEntry; compact?: boo
       <div className="flex flex-wrap items-start justify-center gap-6">
         <StrokeOrder ch={k.c} size={compact ? 120 : 170} />
         <div className="min-w-48 space-y-2">
-          <div className="flex items-center gap-2"><LevelBadge l={k.l} /><Badge>{k.st} strokes</Badge>{k.gr && <Badge>grade {k.gr}</Badge>}</div>
+          <div className="flex items-center gap-2"><LevelBadge l={k.l} /><KanjiTier k={k} /><Badge>{k.st} strokes</Badge>{k.gr && <Badge>grade {k.gr}</Badge>}</div>
           <div className="text-xl font-semibold">{k.m.slice(0, 4).join(', ')}</div>
           <div className="text-sm"><span className="text-muted">On (音) </span><span className="jp text-base">{k.on.join('・') || '—'}</span></div>
           <div className="text-sm"><span className="text-muted">Kun (訓) </span><span className="jp text-base">{k.kun.join('・') || '—'}</span></div>
