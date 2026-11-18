@@ -6,6 +6,8 @@ import { grammarItemId, useData } from '../../data/store';
 import type { GrammarPoint, GrammarQuiz, Level, ListenItem, Passage, Token } from '../../data/types';
 import { TokenInfo } from '../../components/jp';
 import { Badge, Button, Card, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
+import { Loot } from '../../game/GameUi';
+import { mockXp } from '../../game/rules';
 import { useSettings } from '../../lib/settings';
 import { stripMarks } from '../../lang/jp';
 import { buildMondai, indexContexts, indexMondaiData, MONDAI_INFO, type MondaiData, type MondaiKind, type MondaiQ } from '../../quiz/vocabMondai';
@@ -151,9 +153,9 @@ async function saveAll(st: RunState, res: MockResult) {
             const chosen = p0 === null ? '(no answer)' : u.k === 'gc' ? stripMarks(u.q.o[u.ord[p0]]) : `★ = ${stripMarks(u.q.parts[u.ord[p0]])}`;
             rows.push({ itemId: grammarItemId(u.g.id), track: 'grammar', kind: u.k === 'gc' ? 'grammar-choice' : 'grammar-order', prompt: quizPrompt(u.q), chosen, correct: quizAnswer(u.q), why: u.q.k === 'c' ? u.q.x : u.q.en, ts: now + rows.length });
           }
-        } else if (u.k === 'b') await saveBunshoResult(u.p, picks, u.orders);
-        else if (u.k === 'r') await saveReadingResult(u.p, picks, u.orders, Math.round(st.tm[key] ?? 0));
-        else await saveListeningResult(u.item, p0 ?? -1);
+        } else if (u.k === 'b') await saveBunshoResult(u.p, picks, u.orders, { mock: true });
+        else if (u.k === 'r') await saveReadingResult(u.p, picks, u.orders, Math.round(st.tm[key] ?? 0), { mock: true });
+        else await saveListeningResult(u.item, p0 ?? -1, { mock: true });
       }
     }
   }
@@ -763,6 +765,8 @@ export function MockReport() {
         <div className="flex flex-wrap items-end gap-4">
           <div><div className="text-5xl font-bold tabular-nums">{res.total}<span className="text-xl font-normal text-muted"> / 180</span></div><div className="text-sm text-muted">pass line {PASS[res.l]}{res.type === 'mini' ? ' · a mini mock is a rough estimate' : ''}</div></div>
           <span className={cx('rounded-lg px-3 py-1.5 text-lg font-semibold', res.pass ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300')}>{res.pass ? '合格 Pass' : '不合格 Not yet'}</span>
+          <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">+{mockXp(res).toLocaleString()} XP</span>
+          <Loot min="medium" once={`mock:${res.ts}`} className="mx-0" />
         </div>
         <div className="mt-4 space-y-3">
           {res.groups.map((g) => {

@@ -10,6 +10,8 @@ import { parseMarks, stripMarks } from '../../lang/jp';
 import { SentenceView } from '../../components/jp';
 import { ItemNotes, MnemonicEditor } from '../../components/ItemPanels';
 import { Button, Kbd, LevelBadge, Progress, cx } from '../../components/ui';
+import { answered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 
 import { TIER_LABEL, TIER_STYLE, TierBadge } from '../../components/Tier';
 export { TIER_LABEL, TIER_STYLE, TierBadge };
@@ -275,6 +277,7 @@ export function GrammarPractice({ items, onExit, showPoint = true }: { items: Pr
   const onAnswer = (ok: boolean, chosen: string) => {
     setAnswer({ ok, chosen });
     setLog((l) => [...l, { it: cur, ok, chosen }]);
+    answered('grammar', ok);
     if (!ok) void db.mistakes.add({ itemId: grammarItemId(cur.g.id), track: 'grammar', kind: cur.q.k === 'c' ? 'grammar-choice' : 'grammar-order', prompt: quizPrompt(cur.q), chosen, correct: quizAnswer(cur.q), ts: Date.now() });
   };
 
@@ -288,6 +291,7 @@ export function GrammarPractice({ items, onExit, showPoint = true }: { items: Pr
           <div className="text-4xl font-semibold">{right} / {log.length}</div>
           <div className="text-muted">{Math.round((right / (log.length || 1)) * 100)}% correct{round > 0 ? ` · retry round ${round}` : ''}</div>
         </div>
+        {log.length >= 5 && <Loot />}
         {wrong.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-xs font-semibold uppercase text-muted">Review these</div>

@@ -8,6 +8,8 @@ import { statusOf, STATUS_STYLE } from '../../srs/study';
 import { speak } from '../../lang/tts';
 import { KanaInfo } from '../../components/ItemPanels';
 import { Button, Card, PageTitle, Segmented, cx } from '../../components/ui';
+import { answered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 
 type Tab = 'chart' | 'rules' | 'speed' | 'confuse' | 'listen' | 'katakana';
 
@@ -119,9 +121,9 @@ function SpeedDrill() {
     setVal(v);
     if (!cur) return;
     const t = v.trim().toLowerCase();
-    if (cur.romaji.includes(t) && !cur.romaji.some((r) => r !== t && r.startsWith(t))) { setScore((s) => ({ ...s, ok: s.ok + 1 })); next(); }
+    if (cur.romaji.includes(t) && !cur.romaji.some((r) => r !== t && r.startsWith(t))) { setScore((s) => ({ ...s, ok: s.ok + 1 })); answered('kana', true, { combo: false }); next(); }
   };
-  const skip = () => { if (!cur) return; setScore((s) => ({ ...s, bad: s.bad + 1 })); setMisses((m) => [...m, cur]); void db.mistakes.add({ itemId: cur.id, track: 'kana', kind: 'kana-speed', prompt: cur.ch, chosen: val, correct: cur.romaji[0], ts: Date.now() }); next(); };
+  const skip = () => { if (!cur) return; answered('kana', false, { combo: false }); setScore((s) => ({ ...s, bad: s.bad + 1 })); setMisses((m) => [...m, cur]); void db.mistakes.add({ itemId: cur.id, track: 'kana', kind: 'kana-speed', prompt: cur.ch, chosen: val, correct: cur.romaji[0], ts: Date.now() }); next(); };
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-2">
@@ -139,6 +141,7 @@ function SpeedDrill() {
           </>
         ) : (
           <>
+            {left === 0 && score.ok >= 10 && <Loot className="mb-3" />}
             {left === 0 && <div className="mb-4 text-center"><div className="text-3xl font-bold">{score.ok} <span className="text-base font-normal text-muted">per minute</span></div><div className="text-sm text-muted">Target: 40+ basic kana per minute. JLPT reading needs instant recognition.</div>
               {misses.length > 0 && <div className="jp mt-2 text-xl">Missed: {[...new Set(misses.map((m) => m.ch))].join(' ')}</div>}</div>}
             <Button variant="primary" size="lg" onClick={start} disabled={!pool.length}>Start 60-second drill</Button>

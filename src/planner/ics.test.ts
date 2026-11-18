@@ -38,4 +38,12 @@ describe('study plan calendar (.ics)', () => {
     expect(f.replace(/\r\n /g, '')).toBe(long);
     for (const line of f.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
   });
+  it('adds a short evening goal check on study days when asked', () => {
+    const withEvening = planIcs(d, { time: '19:30', minutes: 240, url: 'https://example.pages.dev/', now: new Date('2026-11-16T05:00:00Z'), evening: '21:45' });
+    const evening = withEvening.split('BEGIN:VEVENT').slice(1).filter((e) => e.includes('-evening@study-plan'));
+    expect(evening).toHaveLength(19); // every study day; not the eve (rest) or the exam day
+    expect(evening[0]).toContain('DTSTART:20261116T214500');
+    expect(evening[0]).toContain('DURATION:PT15M');
+    expect(withEvening).not.toContain('20261205-evening');
+  });
 });

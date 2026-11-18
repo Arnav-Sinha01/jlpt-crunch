@@ -1,4 +1,4 @@
-import { db, type CardRow, type ProgressRow, type Track } from '../db/db';
+import { db, type CardRow, type ProgressRow, type ReviewRow, type Track } from '../db/db';
 import { allStudyRefs, resolveItem, useData, type ItemTrack, type StudyRef } from '../data/store';
 import { addDays, dayKey, endOfStudyDay, startOfStudyDay } from '../lib/dates';
 import { getSettings } from '../lib/settings';
@@ -109,13 +109,18 @@ export interface TrackStats {
 }
 
 export async function trackStats(now = Date.now()): Promise<TrackStats[]> {
-  const today = dayKey(now);
-  const sod = startOfStudyDay(today), eod = endOfStudyDay(today);
   const [cards, progress, reviewsToday] = await Promise.all([
     db.cards.toArray(),
     db.progress.toArray(),
-    db.reviews.where('day').equals(today).toArray(),
+    db.reviews.where('day').equals(dayKey(now)).toArray(),
   ]);
+  return trackStatsFrom(cards, progress, reviewsToday, now);
+}
+
+/** The same from rows already loaded (the game layer loads them once for everything it computes). */
+export function trackStatsFrom(cards: CardRow[], progress: ProgressRow[], reviewsToday: ReviewRow[], now = Date.now()): TrackStats[] {
+  const today = dayKey(now);
+  const sod = startOfStudyDay(today), eod = endOfStudyDay(today);
   const d = planDates(now);
   return STUDY_TRACKS.map((track) => {
     const refs = allStudyRefs(track);

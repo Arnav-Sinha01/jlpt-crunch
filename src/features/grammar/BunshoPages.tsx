@@ -6,6 +6,8 @@ import { useData } from '../../data/store';
 import type { Bunsho, BunshoTag, Level, Token } from '../../data/types';
 import { TokenInfo } from '../../components/jp';
 import { Badge, Button, Card, Empty, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
+import { finishedSet } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { useSettings } from '../../lib/settings';
 import { Blocks } from '../reading/ReadingPages';
 import { Toks } from '../practice/VocabMondai';
@@ -49,9 +51,10 @@ export function shuffle4(): number[] {
 }
 
 /** Saves a finished passage: stats plus one mistake row per missed blank. picks[i] indexes orders[i]. */
-export async function saveBunshoResult(p: Bunsho, picks: (number | null)[], orders: number[][]) {
+export async function saveBunshoResult(p: Bunsho, picks: (number | null)[], orders: number[][], opts: { mock?: boolean } = {}) {
   const right = (i: number) => picks[i] !== null && orders[i][picks[i]!] === 0;
   const ok = p.qs.filter((_, i) => right(i)).length;
+  if (!opts.mock) finishedSet('bunsho', ok, p.qs.length);
   const cur = ((await db.settings.get(BUNSHO_STATS))?.value ?? {}) as BStats;
   const miss = p.qs.filter((_, i) => !right(i)).map((q) => q.tag);
   await db.settings.put({ key: BUNSHO_STATS, value: { ...cur, [p.id]: { ok, n: p.qs.length, ts: Date.now(), tries: (cur[p.id]?.tries ?? 0) + 1, miss } } });
@@ -289,6 +292,7 @@ export function BunshoPassage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className={cx('text-lg font-semibold', okCount === p.qs.length ? 'text-emerald-600' : 'text-rose-600')}>{okCount} / {p.qs.length}</span>
               <span className="text-sm text-muted">in {mmss(took)}</span>
+              <Loot className="mx-0" />
               <span className="flex-1" />
               <Button size="sm" onClick={() => setEn((x) => !x)}>{en ? 'Hide translation' : 'Show translation'}</Button>
               <Button onClick={reset}>Try again</Button>

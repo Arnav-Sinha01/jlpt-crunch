@@ -6,6 +6,8 @@ import { dataUrl, useData } from '../../data/store';
 import type { Level, ListenItem, ListenKind, Speaker, Token } from '../../data/types';
 import { TokenInfo } from '../../components/jp';
 import { Button, Card, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
+import { answered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { Words } from '../reading/ReadingPages';
 
 export const LISTENING_STATS = 'listeningStats';
@@ -73,8 +75,10 @@ export function useListening() {
 }
 export const useLStats = () => useLiveQuery(async () => ((await db.settings.get(LISTENING_STATS))?.value ?? {}) as LStats, [], undefined as LStats | undefined);
 
-export async function saveListeningResult(item: ListenItem, chosen: number) {
+export async function saveListeningResult(item: ListenItem, chosen: number, opts: { mock?: boolean } = {}) {
   const ok = chosen === item.a;
+  // inside a mock test the whole test earns its XP at the end, without a chime per answer
+  if (!opts.mock) answered('listen', ok);
   const cur = ((await db.settings.get(LISTENING_STATS))?.value ?? {}) as LStats;
   await db.settings.put({ key: LISTENING_STATS, value: { ...cur, [item.id]: { ok, ts: Date.now(), tries: (cur[item.id]?.tries ?? 0) + 1 } } });
   if (!ok) {
@@ -251,6 +255,7 @@ function Session({ queue }: { queue: ListenItem[] }) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
         <PageTitle>Set finished: {ok}/{queue.length}</PageTitle>
+        {queue.length >= 3 && <Loot />}
         <Card>
           <ul className="divide-y divide-line">
             {queue.map((q) => (

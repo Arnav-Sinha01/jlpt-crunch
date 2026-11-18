@@ -9,6 +9,8 @@ import { AUTHORED, buildMondai, indexContexts, indexMondaiData, MONDAI_INFO, typ
 import { buildIikae, buildYouhou, pickAuthored, type AuthoredStats } from '../../quiz/authored';
 import { AudioBtn, Furi, SentenceView } from '../../components/jp';
 import { Button, Card, PageTitle, Progress, Segmented, cx } from '../../components/ui';
+import { answered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { useSettings } from '../../lib/settings';
 import { useHideReading } from '../../lib/known';
 import { isTyping } from '../../lib/current';
@@ -148,6 +150,7 @@ export function VocabMondai() {
     const sec = Math.min(120, (Date.now() - q.shownAt) / 1000);
     setPicked(i);
     setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1, sec: s.sec + sec }));
+    answered('mondai', ok);
     if (!ok) {
       setMisses((m) => [...m, q]);
       const o = q.options[i];
@@ -314,6 +317,7 @@ export function VocabMondai() {
           <div className="space-y-3 text-center">
             <div className="jp text-3xl">おつかれさま！</div>
             <div className="text-lg">{score.ok}/{score.n} correct ({score.n ? Math.round((score.ok / score.n) * 100) : 0}%){score.n ? <span className="text-sm text-muted"> · {Math.round(score.sec / score.n)}s per question</span> : null}</div>
+            {score.n >= 5 && <Loot />}
             {score.n > 0 && <div className="text-xs text-muted">Exam pace for 文字・語彙 is roughly 30–40 s per question, which leaves time to check your answers.</div>}
             {misses.length > 0 && (
               <div className="mx-auto max-w-lg text-left">

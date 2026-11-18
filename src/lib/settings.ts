@@ -19,6 +19,10 @@ export interface Settings {
   llmModel: string;
   focus: string[]; // areas the user wants first on Today (kana, vocab, kanji, grammar, reading, listening); empty = recommended order
   startHidden: boolean; // the "Start here" setup card on Today was dismissed
+  game: boolean; // XP, levels, quests, trophies, combos
+  gameSound: boolean; // per device
+  gameVibrate: boolean; // per device
+  gameFx: boolean; // confetti and animations, per device
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +43,10 @@ export const DEFAULT_SETTINGS: Settings = {
   llmModel: '',
   focus: [],
   startHidden: false,
+  game: true,
+  gameSound: true,
+  gameVibrate: true,
+  gameFx: true,
 };
 
 interface SettingsState {

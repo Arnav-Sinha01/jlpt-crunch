@@ -6,6 +6,8 @@ import { useData } from '../../data/store';
 import type { Level, Passage, PassageKind, RBlock, RRun, Token } from '../../data/types';
 import { TokenInfo, TokenView } from '../../components/jp';
 import { Badge, Button, Card, Empty, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
+import { finishedSet } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { useSettings } from '../../lib/settings';
 import { useHideReading } from '../../lib/known';
 import { hasKanji } from '../../lang/jp';
@@ -98,9 +100,10 @@ export function ReadingHome() {
 // ---------------------------------------------------------------- passage
 
 /** Saves a finished passage: stats plus one mistake row per missed question. picks[i] indexes orders[i]. */
-export async function saveReadingResult(p: Passage, picks: (number | null)[], orders: number[][], sec: number) {
+export async function saveReadingResult(p: Passage, picks: (number | null)[], orders: number[][], sec: number, opts: { mock?: boolean } = {}) {
   const right = (i: number) => picks[i] !== null && picks[i] !== undefined && orders[i][picks[i]!] === 0;
   const ok = p.qs.filter((_, i) => right(i)).length;
+  if (!opts.mock) finishedSet('read', ok, p.qs.length);
   const cur = ((await db.settings.get(READING_STATS))?.value ?? {}) as RStats;
   await db.settings.put({ key: READING_STATS, value: { ...cur, [p.id]: { ok, n: p.qs.length, sec, ts: Date.now(), tries: (cur[p.id]?.tries ?? 0) + 1 } } });
   const wrong = p.qs.map((q, i) => ({ q, i })).filter(({ i }) => !right(i));
@@ -296,6 +299,7 @@ export function ReadingPassage() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className={cx('text-lg font-semibold', okCount === p.qs.length ? 'text-emerald-600' : 'text-rose-600')}>{okCount} / {p.qs.length}</span>
                 <span className="text-sm text-muted">in {mmss(took)} (exam pace {mmss(p.sec)}){took > p.sec ? ': a bit slow, keep practising scanning for the answer' : ''}</span>
+                <Loot className="mx-0" />
                 <span className="flex-1" />
                 <Button onClick={reset}>Try again</Button>
                 {nextP && <Button variant="primary" onClick={() => nav(`/practice/reading/${nextP.id}`)}>Next passage ↵</Button>}

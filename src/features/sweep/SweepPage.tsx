@@ -8,6 +8,7 @@ import { sweepMark, undoSweep } from '../../srs/study';
 import { isTyping } from '../../lib/current';
 import { WordHead } from '../../components/jp';
 import { Button, Card, Kbd, PageTitle, Progress, cx } from '../../components/ui';
+import { autoChest, checked as gameChecked } from '../../game/store';
 
 export interface Deck { key: string; label: string; track: ItemTrack; filter: (r: StudyRef) => boolean }
 export const DECKS: Deck[] = [
@@ -74,6 +75,7 @@ function SweepRun({ deck, onExit }: { deck: Deck; onExit: () => void }) {
   const [check, setCheck] = useState<{ ref: StudyRef; options: string[]; answer: string } | null>(null);
   const [checkResult, setCheckResult] = useState<{ ok: number; total: number }>({ ok: 0, total: 0 });
   const [flash, setFlash] = useState<string | null>(null);
+  const chestAt = useRef(0); // undo + redo must not hand out the same chest twice
   const { vocab, studyKanji, grammar } = useData();
 
   useEffect(() => {
@@ -113,6 +115,7 @@ function SweepRun({ deck, onExit }: { deck: Deck; onExit: () => void }) {
     if (it?.track === 'vocab') setFlash(`${it.v.w}（${it.v.r}）${it.v.m}`);
     else if (it?.track === 'kanji') setFlash(`${it.k.c}: ${it.k.m.slice(0, 2).join(', ')} · ${[...it.k.on.slice(0, 2), ...it.k.kun.slice(0, 1)].join('・')}`);
     else if (it?.track === 'grammar') setFlash(`${it.g.p} — ${it.g.m}`);
+    if (h.length % 50 === 0 && h.length > chestAt.current) { chestAt.current = h.length; autoChest(`${h.length} items checked!`); }
     const knownCount = h.filter((a) => a.known).length;
     if (known && deck.track !== 'kana' && knownCount % 8 === 0) makeCheck(h);
   }, [queue, history, deck.track, makeCheck]);
@@ -129,6 +132,7 @@ function SweepRun({ deck, onExit }: { deck: Deck; onExit: () => void }) {
   const resolveCheck = async (opt: string) => {
     if (!check) return;
     const ok = opt === check.answer;
+    gameChecked(ok);
     setCheckResult((r) => ({ ok: r.ok + (ok ? 1 : 0), total: r.total + 1 }));
     if (!ok) { await sweepMark(check.ref, false); setHistory((h) => h.map((a) => (a.ref.itemId === check.ref.itemId ? { ...a, known: false } : a))); }
     setFlash(ok ? 'Spot-check passed ✓' : `Spot-check missed: “${check.answer}”. Moved back to “don’t know”.`);

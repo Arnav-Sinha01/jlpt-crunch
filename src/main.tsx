@@ -32,6 +32,7 @@ import { ListeningHome, ListeningItemPage, ListeningPlay } from './features/list
 import { BunshoHome, BunshoPassage } from './features/grammar/BunshoPages';
 import { MockHome, MockReport, MockRun } from './features/mock/MockPages';
 import { CheatSheetPage } from './features/cheatsheets/CheatSheetPage';
+import { TrophiesPage } from './game/GameUi';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -81,6 +82,7 @@ const router = createBrowserRouter([
       { path: 'cheatsheets/:l', element: <CheatSheetPage /> },
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },
+      { path: 'trophies', element: <TrophiesPage /> },
       { path: 'guide', element: <GuidePage /> },
       { path: 'settings', element: <SettingsPage /> },
     ],

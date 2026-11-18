@@ -6,6 +6,8 @@ import { anatomyItemId, useData } from '../../data/store';
 import type { ABlock, AnatomyLesson } from '../../data/types';
 import { SentenceView } from '../../components/jp';
 import { Card, Empty, LevelBadge, PageTitle, cx } from '../../components/ui';
+import { answered as gameAnswered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { useCurrentItem } from '../../lib/current';
 import { Marked, QuizItem } from '../grammar/GrammarViews';
 import { ItemNotes } from '../../components/ItemPanels';
@@ -154,6 +156,7 @@ function LessonCheck({ l }: { l: AnatomyLesson }) {
     if (res[i] !== null) return;
     const nextRes = res.map((r, j) => (j === i ? good : r));
     setRes(nextRes);
+    gameAnswered('anatomy', good);
     const q = l.q[i];
     if (!good && q.k === 'c') void db.mistakes.add({ itemId: anatomyItemId(l.id), track: 'grammar', kind: 'anatomy', prompt: q.s.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'), chosen, correct: q.o[q.a].replace(/\{([^|}]+)\|[^}]+\}/g, '$1'), why: q.x, ts: Date.now() });
     if (nextRes.every((r) => r !== null)) {
@@ -173,6 +176,7 @@ function LessonCheck({ l }: { l: AnatomyLesson }) {
           </Fragment>
         ))}
       </div>
+      {answered === l.q.length && l.q.length >= 3 && <Loot className="mt-4" />}
       {answered === l.q.length && <p className={cx('mt-4 text-sm font-semibold', ok === l.q.length ? 'text-emerald-600' : 'text-amber-600')}>{ok === l.q.length ? 'All right. On to the next lesson.' : 'Re-read the parts you missed; they\'re saved in your mistake notebook.'}</p>}
     </Card>
   );

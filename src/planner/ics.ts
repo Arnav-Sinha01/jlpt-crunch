@@ -6,7 +6,8 @@
 import { addDays, daysBetween } from '../lib/dates';
 import { isMockDay, planCalendar, type PlanDates } from './quota';
 
-export interface IcsOptions { time: string; minutes: number; url: string; now?: Date }
+/** evening: an optional second, short reminder late in the day to finish the daily goal (HH:MM) */
+export interface IcsOptions { time: string; minutes: number; url: string; now?: Date; evening?: string }
 
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 const compact = (day: string) => day.replace(/-/g, '');
@@ -51,6 +52,12 @@ export function planIcs(d: PlanDates, o: IcsOptions): string {
         : ['JLPT study: reviews, new items, reading and listening', `Work down the Today page: reviews first, new items up to the minimum, 2 reading passages and 6 listening questions, then a look at your mistakes. ${daysBetween(day, d.examDay)} days to the exam.`, o.minutes];
     out.push(...event([uid, `DTSTAMP:${stamp}`, `DTSTART:${compact(day)}${start}`, `DURATION:PT${Math.round(minutes)}M`,
       `SUMMARY:${esc(summary)}`, `DESCRIPTION:${esc(`${text}\n${o.url}`)}`, `URL:${o.url}`, ...alarm('-PT0M', summary)]));
+    if (o.evening && phase !== 'taper') {
+      const [eh, em] = o.evening.split(':').map(Number);
+      const check = 'JLPT: is today’s goal ring full?';
+      out.push(...event([`UID:jlpt-crunch-${compact(day)}-evening@study-plan`, `DTSTAMP:${stamp}`, `DTSTART:${compact(day)}T${String(eh).padStart(2, '0')}${String(em).padStart(2, '0')}00`, 'DURATION:PT15M',
+        `SUMMARY:${esc(check)}`, `DESCRIPTION:${esc(`Open the app and look at today’s goal. Not full yet? Finish the reviews first, then whatever is left, so your streak and the plan stay on track.\n${o.url}`)}`, `URL:${o.url}`, ...alarm('-PT0M', check)]));
+    }
   }
   out.push('END:VCALENDAR');
   return out.map(fold).join('\r\n') + '\r\n';

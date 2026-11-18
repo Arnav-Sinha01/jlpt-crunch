@@ -4,9 +4,12 @@ import { trackStats } from '../../srs/study';
 import { addDays, dayKey, fmtDay, fmtDuration } from '../../lib/dates';
 import { Card, PageTitle, Progress, cx } from '../../components/ui';
 import { ReadinessCard } from './ReadinessCard';
+import { useGame } from '../../game/store';
 
 export function StatsPage() {
   const stats = useLiveQuery(() => trackStats(), []);
+  // the same streak as the sidebar (it also counts days with only practice answers)
+  const gameStreak = useGame((g) => g.state?.streak);
   const data = useLiveQuery(async () => {
     const today = dayKey();
     const days = Array.from({ length: 28 }, (_, i) => addDays(today, i - 27));
@@ -32,7 +35,7 @@ export function StatsPage() {
       <PageTitle>Stats</PageTitle>
       <ReadinessCard />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Card><div className="text-3xl font-bold">{data.streak}</div><div className="text-sm text-muted">day streak 🔥</div></Card>
+        <Card><div className="text-3xl font-bold">{gameStreak ?? data.streak}</div><div className="text-sm text-muted">day streak 🔥</div></Card>
         <Card><div className="text-3xl font-bold">{data.retention === null ? '—' : `${Math.round(data.retention * 100)}%`}</div><div className="text-sm text-muted">review retention (28d)</div></Card>
         <Card><div className="text-3xl font-bold">{fmtDuration(data.per.reduce((a, p) => a + p.sec, 0))}</div><div className="text-sm text-muted">study time (28d)</div></Card>
         <Card><div className="text-3xl font-bold">{data.leeches}</div><div className="text-sm text-muted">leeches (6+ lapses)</div></Card>

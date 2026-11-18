@@ -8,6 +8,8 @@ import type { VocabEntry } from '../../data/types';
 import { ADJ_FORMS, FORM_INFO, VERB_FORMS, answerMatches, classLabel, conjugate, distractors, ruleFor, toConjugable, type Conjugable, type Form, type Result } from '../../lang/conjugate';
 import { AudioBtn, Furi } from '../../components/jp';
 import { Button, Card, PageTitle, Progress, Segmented, cx } from '../../components/ui';
+import { answered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { isTyping } from '../../lib/current';
 import { useStatusMap } from '../vocab/VocabPages';
 
@@ -160,6 +162,7 @@ export function ConjugationDrill() {
     const ok = answerMatches(given, q.ans, (s) => wanakana.toHiragana(s, { passRomaji: false }));
     setVerdict({ ok, given });
     setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 }));
+    answered('conj', ok);
     if (!ok) {
       setMisses((m) => [...m, q]);
       void db.mistakes.add({ itemId: q.c.id, track: 'vocab', kind: 'conjugation', prompt: `${q.c.base.w} → ${FORM_INFO[q.f].jp}`, chosen: given || '(blank)', correct: q.ans.w, ts: Date.now() });
@@ -277,6 +280,7 @@ export function ConjugationDrill() {
           <div className="space-y-3 text-center">
             <div className="jp text-3xl">おつかれさま！</div>
             <div className="text-lg">{score.ok}/{score.n} correct ({score.n ? Math.round((score.ok / score.n) * 100) : 0}%)</div>
+            {score.n >= 5 && <Loot />}
             {misses.length > 0 && (
               <div className="mx-auto max-w-md text-left">
                 <div className="mb-1 text-sm font-semibold text-muted">Missed</div>

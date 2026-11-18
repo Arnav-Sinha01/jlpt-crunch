@@ -68,6 +68,19 @@ ruby rt { font-size: 0.5em; color: var(--c-muted); font-weight: 400; }
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 .animate-shake { animation: shake .25s ease-in-out; }
 
+/* game layer */
+@keyframes toast-in { from { transform: translateY(-12px); opacity: 0 } to { transform: none; opacity: 1 } }
+.animate-toast { animation: toast-in .22s ease-out; }
+@keyframes float-up { 0% { transform: translateY(6px); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(-30px); opacity: 0 } }
+.animate-float { animation: float-up 1s ease-out forwards; }
+@keyframes bump { 0% { transform: scale(1) } 40% { transform: scale(1.22) } 100% { transform: scale(1) } }
+.animate-bump { animation: bump .25s ease-out; }
+@keyframes wiggle { 0%,100% { transform: rotate(0) } 20% { transform: rotate(-10deg) } 40% { transform: rotate(10deg) } 60% { transform: rotate(-6deg) } 80% { transform: rotate(6deg) } }
+.animate-wiggle { display: inline-block; animation: wiggle .6s ease-in-out infinite; }
+.animate-wiggle-loop { display: inline-block; animation: wiggle .8s ease-in-out 1.2s infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-toast, .animate-float, .animate-bump, .animate-wiggle, .animate-wiggle-loop, .animate-pop, .animate-shake { animation: none !important; } }
+
+
 @media print {
   nav, .no-print { display: none !important; }
   body { background: white; color: black; }

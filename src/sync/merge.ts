@@ -16,8 +16,8 @@ export const SYNC_TABLES = ['cards', 'reviews', 'progress', 'notes', 'daily', 'm
 export type SyncTable = (typeof SYNC_TABLES)[number];
 /** tables whose primary key is a local auto-increment number */
 export const AUTO_ID: SyncTable[] = ['reviews', 'notes', 'mistakes'];
-/** device-only settings: voices differ per device; the local LLM runs on the PC only */
-export const LOCAL_SETTINGS = new Set(['ttsVoice', 'llmEndpoint', 'llmModel']);
+/** device-only settings: voices differ per device; the local LLM runs on the PC only; sound and vibration are per device */
+export const LOCAL_SETTINGS = new Set(['ttsVoice', 'llmEndpoint', 'llmModel', 'gameSound', 'gameVibrate', 'gameFx']);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any> & { mt?: number };

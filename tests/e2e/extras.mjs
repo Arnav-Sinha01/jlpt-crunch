@@ -61,7 +61,7 @@ fs.rmSync(apkg);
 
 // ---- calendar reminders
 const rem = page.locator('section', { hasText: 'Daily reminders' });
-await rem.locator('input[type=time]').fill('07:45');
+await rem.locator('input[type=time]').first().fill('07:45');
 const [dl] = await Promise.all([page.waitForEvent('download'), rem.getByRole('button', { name: /Download calendar file/ }).click()]);
 const ics = fs.readFileSync(await dl.path(), 'utf8');
 res.icsName = dl.suggestedFilename();
@@ -70,6 +70,7 @@ res.icsFirst = (ics.match(/DTSTART:\d{8}T\d{6}/) ?? [])[0];
 res.icsExam = ics.includes('SUMMARY:JLPT N3 exam');
 res.icsMocks = (ics.match(/full N3 mock/g) ?? []).length;
 res.icsAlarms = (ics.match(/BEGIN:VALARM/g) ?? []).length;
+res.icsEvening = (ics.match(/-evening@study-plan/g) ?? []).length;
 res.icsUrl = (ics.match(/^URL:(.*)$/m) ?? [])[1];
 await rem.screenshot({ path: `${out}/${pre}extras-02-reminders.png` });
 

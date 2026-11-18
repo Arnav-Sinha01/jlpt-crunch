@@ -14,10 +14,12 @@ import { GrammarHead, Marked, QuizItem } from '../grammar/GrammarViews';
 import { Link } from 'react-router-dom';
 import { ItemNotes, KanaInfo, KanjiInfo, MnemonicEditor, VocabInfo } from '../../components/ItemPanels';
 import { Button, Card, Kbd, LevelBadge, Progress, cx } from '../../components/ui';
+import { checked, reviewed, useGame } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 
 const RELEARN_WINDOW = 20 * 60_000;
 
-export interface SessionResult { answered: number; again: number; ms: number }
+export interface SessionResult { answered: number; again: number; ms: number; xp?: number; best?: number }
 
 export function StudySession({ initial, onDone, title }: { initial: CardRow[]; onDone: (r: SessionResult) => void; title?: string }) {
   const exam = useSettings((s) => s.s.examDate);
@@ -25,7 +27,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
   const [revealed, setRevealed] = useState(false);
   const [typed, setTyped] = useState('');
   const [verdict, setVerdict] = useState<boolean | null>(null);
-  const [stats, setStats] = useState<SessionResult>({ answered: 0, again: 0, ms: 0 });
+  const [stats, setStats] = useState<SessionResult>({ answered: 0, again: 0, ms: 0, xp: 0, best: 0 });
   const startRef = useRef(Date.now());
   const setItem = useCurrentItem((s) => s.setItem);
   const total = useRef(initial.length);
@@ -43,8 +45,8 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
 
   const reveal = useCallback(() => {
     if (!item || revealed) return;
-    if (mode === 'quiz') { setVerdict(false); setTyped('(showed answer)'); }
-    else if (mode !== 'self') setVerdict(checkAnswer(item, typed));
+    if (mode === 'quiz') { setVerdict(false); setTyped('(showed answer)'); checked(false); }
+    else if (mode !== 'self') { const ok = checkAnswer(item, typed); setVerdict(ok); checked(ok); }
     setRevealed(true);
     const s = useSettings.getState().s;
     if (s.autoplayAudio) {
@@ -60,7 +62,10 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
     if ((g === Rating.Again || verdict === false) && item) {
       await db.mistakes.add({ itemId: cur.itemId, track: cur.track, kind: 'review', prompt: itemLabel(cur.itemId), chosen: typed || '(self-graded again)', correct: correctText(item), ts: Date.now() });
     }
-    setStats((s) => ({ answered: s.answered + 1, again: s.again + (g === Rating.Again ? 1 : 0), ms: s.ms + ms }));
+    // XP is the same whatever you press; only answers the app checked move the combo
+    const xp = reviewed(cur.state === 0, verdict === null);
+    const combo = useGame.getState().combo;
+    setStats((s) => ({ answered: s.answered + 1, again: s.again + (g === Rating.Again ? 1 : 0), ms: s.ms + ms, xp: (s.xp ?? 0) + xp, best: Math.max(s.best ?? 0, combo) }));
     setQueue((q) => {
       const rest = q.slice(1);
       if (next.due - Date.now() < RELEARN_WINDOW) {
@@ -105,7 +110,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
           <span>{cur.reps} reviews · {cur.lapses} lapses</span>
         </div>
         {gp && item.track === 'grammar'
-          ? <GrammarFront g={item.g} p={gp} key={`${cur.id}-${cur.reps}`} onAnswer={(ok, chosen) => { if (revealed) return; setVerdict(ok); setTyped(chosen); setRevealed(true); }} />
+          ? <GrammarFront g={item.g} p={gp} key={`${cur.id}-${cur.reps}`} onAnswer={(ok, chosen) => { if (revealed) return; setVerdict(ok); setTyped(chosen); setRevealed(true); checked(ok); }} />
           : <Front item={item} />}
         {!revealed && mode === 'quiz' && (
           <div className="mt-6 flex justify-center"><Button variant="ghost" onClick={reveal}>I don't know: show me</Button></div>
@@ -228,6 +233,7 @@ function Back({ item }: { item: ResolvedItem }) {
 
 export function SessionSummary({ r, children }: { r: SessionResult; children?: React.ReactNode }) {
   const acc = r.answered ? Math.round(((r.answered - r.again) / r.answered) * 100) : 0;
+  const gameOnNow = useSettings((x) => x.s.game !== false);
   return (
     <Card className="mx-auto max-w-md text-center">
       <div className="jp text-4xl">おつかれさま！</div>
@@ -237,6 +243,8 @@ export function SessionSummary({ r, children }: { r: SessionResult; children?: R
         <div className="rounded-lg bg-panel2 p-2"><div className="text-2xl font-semibold">{acc}%</div><div className="text-xs text-muted">first-try good</div></div>
         <div className="rounded-lg bg-panel2 p-2"><div className="text-2xl font-semibold">{Math.round(r.ms / 60000)}m</div><div className="text-xs text-muted">on cards</div></div>
       </div>
+      {gameOnNow && !!r.xp && <div className="-mt-1 mb-3 text-sm font-semibold text-amber-700 dark:text-amber-300">+{r.xp} XP{r.best && r.best >= 3 ? ` · best combo ${r.best}` : ''}</div>}
+      {r.answered >= 5 && <Loot className="mb-4" />}
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
     </Card>
   );

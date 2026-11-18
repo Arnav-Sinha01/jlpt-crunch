@@ -9,6 +9,8 @@ import { NoteQuickAdd } from './NoteQuickAdd';
 import { SearchPalette } from './SearchPalette';
 import { SyncBadge } from '../features/settings/SyncCard';
 import { cx } from './ui';
+import { GameFx, GameSidebar, GameStrip } from '../game/GameUi';
+import { useGameWatcher } from '../game/store';
 
 type NavEntry = { to: string; label: string; icon: string };
 const NAV_GROUPS: { title?: string; items: NavEntry[] }[] = [
@@ -34,6 +36,7 @@ const NAV_GROUPS: { title?: string; items: NavEntry[] }[] = [
   { title: 'Tools', items: [
     { to: '/mistakes', label: 'Mistake notebook', icon: '誤' },
     { to: '/notes', label: 'Sticky notes', icon: '付' },
+    { to: '/trophies', label: 'Trophies & XP', icon: '賞' },
     { to: '/stats', label: 'Stats', icon: '統' },
     { to: '/guide', label: 'Guide & strategy', icon: '導' },
     { to: '/settings', label: 'Settings', icon: '設' },
@@ -74,6 +77,7 @@ export function Layout() {
   const [more, setMore] = useState(false);
   const loc = useLocation();
   useEffect(() => setMore(false), [loc.pathname]);
+  useGameWatcher();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearch(true); return; }
@@ -92,6 +96,7 @@ export function Layout() {
           <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-8 w-8" alt="" />
           <div><div className="font-bold leading-tight">JLPT Crunch</div><div className="text-xs text-muted">{left >= 0 ? `${left} days to the exam` : 'exam passed'}</div></div>
         </div>
+        <GameSidebar />
         {NAV_GROUPS.map((g, i) => (
           <div key={i} className={cx('flex flex-col gap-0.5', i > 0 && 'mt-3')}>
             {g.title && <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</div>}
@@ -105,6 +110,7 @@ export function Layout() {
         </div>
       </nav>
       <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-8 md:pb-10 md:pt-6 print:p-0">
+        <GameStrip />
         <div className="mx-auto max-w-5xl"><Outlet /></div>
       </main>
       {/* mobile bottom bar */}
@@ -130,6 +136,7 @@ export function Layout() {
           </div>
         </div>
       )}
+      <GameFx />
       <NoteQuickAdd />
       <SearchPalette />
     </div>

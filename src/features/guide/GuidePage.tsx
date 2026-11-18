@@ -42,7 +42,7 @@ function Start() {
     <div className="space-y-4">
       <Card title="Your first session (about an hour)">
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-          <li><b>Settings</b>: check the exam date ({exam}), how many minutes a day you can study, and furigana (“Smart” hides readings for words you already know). On a second device, set up sync there too. Optional: download the daily reminders into your phone calendar, and import a voiced Anki deck for real recordings of the words.</li>
+          <li><b>Settings</b>: check the exam date ({exam}), how many minutes a day you can study, and furigana (“Smart” hides readings for words you already know). On a second device, set up sync there too. Optional: download the daily reminders into your phone calendar (with an evening check to finish the day’s goal), and import a voiced Anki deck for real recordings of the words.</li>
           <li><b>Knowledge checks</b> (<Link className="text-accent underline" to="/">Today</Link> → Start here): kana, then N5, then N4. Tap “know” only if the reading and meaning come instantly. Nothing gets skipped: known items still come back for quick checks.</li>
           <li><b>Baseline</b> (optional, 20 min): an <Link className="text-accent underline" to="/practice/mock">N3 mini mock</Link>. It shows which of the three sections is weakest, so you know where the time should go.</li>
           <li><b>First lessons</b>: Today → Learn new. The app teaches the most-tested items first and quizzes you right away.</li>
@@ -130,7 +130,8 @@ const MAP: [string, [string, string, string][]][] = [
     ['/mistakes', 'Mistake notebook', 'every wrong answer and the traps you fall for'],
     ['/notes', 'Sticky notes', 'your own notes, pinned ones on Today'],
     ['/stats', 'Stats', 'your estimated N3 score from mock tests, retention, time and forecasts'],
-    ['/settings', 'Settings', 'exam date, daily time, furigana, voice, sync between devices, word audio from your Anki decks, daily calendar reminders'],
+    ['/trophies', 'Trophies & XP', 'your level, streak, trophies and how XP is earned; the ring on every page is today’s goal'],
+    ['/settings', 'Settings', 'exam date, daily time, furigana, voice, sync between devices, word audio from your Anki decks, daily calendar reminders, XP and sounds'],
   ]],
 ];
 

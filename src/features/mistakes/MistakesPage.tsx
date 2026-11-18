@@ -9,6 +9,8 @@ import { buildKanjiPairQ, buildWordPairQ, collectPairs, kanjiMeanings, TRAP_INFO
 import type { MondaiData } from '../../quiz/vocabMondai';
 import { AudioBtn, Furi } from '../../components/jp';
 import { Badge, Button, Card, Empty, LinkButton, PageTitle, Progress, Segmented, cx } from '../../components/ui';
+import { answered } from '../../game/store';
+import { Loot } from '../../game/GameUi';
 import { Toks } from '../practice/VocabMondai';
 
 const KIND_LABEL: Record<string, string> = {
@@ -262,6 +264,7 @@ export function PairDrill() {
     const ok = i === q.answer;
     setPicked(i);
     setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 }));
+    answered('pair', ok);
     const right = q.options[q.answer], wrong = q.options[1 - q.answer];
     if (!ok) {
       const prompt = q.prompt === 'kanji' ? `${q.word!.pre}（　）${q.word!.post}（${q.word!.r}）` : q.prompt === 'meaning' ? q.meaning! : q.before.map((t) => t[0]).join('') + '（　）' + q.after.map((t) => t[0]).join('');
@@ -341,6 +344,7 @@ export function PairDrill() {
           <div className="space-y-3 text-center">
             <div className="jp text-3xl">おつかれさま！</div>
             <div className="text-lg">{score.ok}/{score.n} correct ({score.n ? Math.round((score.ok / score.n) * 100) : 0}%)</div>
+            {score.n >= 5 && <Loot />}
             <div className="flex justify-center gap-2"><Button variant="primary" onClick={() => setRun((r) => r + 1)}>Drill again</Button><LinkButton to="/mistakes?tab=pairs">See pairs</LinkButton></div>
           </div>
         )}
