@@ -239,7 +239,7 @@ export const points: GSrc[] = [
   },
   {
     id: 'tara', t: 'S', p: '〜たら', m: 'if / when (after) …; when I did …, (found)',
-    f: ['V-た + ら (行ったら, 食べたら)', 'い-adj: かった + ら (高かったら)', 'N / な-adj: だった + ら (雨だったら, 暇だったら)'],
+    f: ['V-た + ら (行ったら, 食べたら)', 'い-adj: かった + ら (高かったら)', 'N / な-adj: だった + ら (雨だったら, 暇だったら)', 'もし at the start warns that an “if” is coming: もし雨だったら… (also with ば, なら and としたら)'],
     x: 'The all-purpose conditional: "if A (happens), B" or "when A is done, B". It works before requests, invitations and orders (駅に着いたら電話してね). With a past main clause it describes a discovery: 窓を開けたら、雪が降っていた ("when I opened the window, it was snowing"). The main clause always happens after A.',
     h: 'たら = "once A is done": the た (completed) is built in.',
     e: [
@@ -248,6 +248,7 @@ export const points: GSrc[] = [
       ['{宝|たから}くじが{当|あ}たったら、{何|なに}をしたいですか。', 'If you won the lottery, what would you want to do?'],
       ['{家|いえ}に{帰|かえ}ったら、{荷物|にもつ}が{届|とど}いていた。', 'When I got home, a package had arrived.'],
       ['{暇|ひま}だったら、{手伝|てつだ}ってくれない？', 'If you\'re free, could you help me?'],
+      ['もし{道|みち}が{分|わ}からなかったら、{電話|でんわ}してください。', 'If you can’t find the way, please call me.'],
     ],
     mis: ['×雨たら → 雨だったら.', 'The たら clause is always "before" B: ×日本へ行ったら、ビザを取ります (you need the visa before going) → 日本へ行くなら、ビザを取ってください.'],
     cmp: [['〜ば', 'Emphasises the condition; awkward before requests.'], ['〜なら', 'Advice about something the listener plans (B happens before A).']],

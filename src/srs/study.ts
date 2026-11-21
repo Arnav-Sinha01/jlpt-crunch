@@ -128,20 +128,21 @@ export function trackStatsFrom(cards: CardRow[], progress: ProgressRow[], review
     const tp = progress.filter((p) => p.track === track);
     const cardItems = new Set(tc.map((c) => c.itemId));
     const known = new Set(tp.filter((p) => p.sweep === 'known').map((p) => p.itemId));
+    const lvlOf = new Map(refs.map((r) => [r.itemId, r.level]));
     const remaining = refs.filter((r) => !cardItems.has(r.itemId) && !known.has(r.itemId)).length;
-    const introducedToday = tc.filter((c) => c.origin === 'learn' && c.createdAt >= sod).length;
+    // only list items count toward today's new minimum: optional extra words don't replace it
+    const introducedToday = tc.filter((c) => c.origin === 'learn' && c.createdAt >= sod && lvlOf.has(c.itemId)).length;
     const dueNow = tc.filter((c) => !c.suspended && c.due <= eod).length;
     const reviewedToday = reviewsToday.filter((r) => r.track === track).length;
     const input: TrackInput = { remaining, introducedToday, dueNow, reviewedToday, secPerNew: COST[track].newSec, secPerReview: COST[track].reviewSec };
     const byLevel: TrackStats['byLevel'] = {};
-    const lvlOf = new Map(refs.map((r) => [r.itemId, r.level]));
     for (const r of refs) { (byLevel[r.level] ??= { total: 0, withCard: 0, mature: 0, swept: 0 }).total++; }
     for (const c of tc) { const l = lvlOf.get(c.itemId); if (l === undefined) continue; byLevel[l].withCard++; if (isMature(c)) byLevel[l].mature++; }
     for (const p of tp) { const l = lvlOf.get(p.itemId); if (l !== undefined && p.sweep) byLevel[l].swept++; }
     return {
-      track, total: refs.length, withCard: cardItems.size,
+      track, total: refs.length, withCard: refs.filter((r) => cardItems.has(r.itemId)).length,
       sweptKnown: known.size, sweptUnknown: tp.filter((p) => p.sweep === 'unknown').length, swept: tp.filter((p) => p.sweep).length,
-      mature: tc.filter(isMature).length,
+      mature: tc.filter((c) => lvlOf.has(c.itemId) && isMature(c)).length,
       // kana is foundational: whatever is left must be finished within 2 days
       input, q: trackQuota(input, track === 'kana' && addDays(d.today, 1) < d.newCutoff ? { ...d, newCutoff: addDays(d.today, 1) } : d), byLevel,
     };

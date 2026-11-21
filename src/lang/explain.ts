@@ -133,6 +133,8 @@ const KEY: [RegExp, string][] = [
   [/によると|によれば/, 'n3-ni-yoru-to'], [/かもしれ/, 'n4-kamoshirenai'], [/なければ(なら|いけ)|なくては(なら|いけ)|なきゃ/, 'n5-nakereba-naranai'],
   [/[たい]ほうが(いい|よい)/, 'n4-ta-hou-ga-ii'], [/に違いな/, 'n3-ni-chigainai'], [/とは限らな/, 'n3-to-wa-kagiranai'], [/べき/, 'n3-beki'],
   [/ばかり/, 'n4-bakari'], [/前に/, 'n5-mae-ni'], [/後で|あとで/, 'n5-ato-de'], [/ことがある/, 'n4-koto-ga-aru-sometimes'],
+  [/(^|[。」])(そして|それから|しかし|だから|ですから)、|^でも、/, 'n5-conjunctions'],
+  [/(書き|作り|仕|でき|出来|焼き|育て|まとめ)(上げ|上が|あげ|あが)/, 'n3-ageru-finish'],
 ];
 const ENDING: Record<string, string> = { か: 'question', ね: '“…, right?”', よ: '“I tell you”', な: 'feeling / “don’t”', っけ: '“was it…?”', の: 'soft question/explanation', わ: 'soft emphasis', ぞ: 'strong emphasis' };
 

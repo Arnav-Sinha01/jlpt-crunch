@@ -243,7 +243,7 @@ export const points: GSrc[] = [
   },
   {
     id: 'nakereba-naranai', t: 'S', p: 'V-なければならない / なくてはいけない', m: 'must / have to',
-    f: ['V-ない → ない + ければなりません / ければならない', 'V-ない → ない + くてはいけません', 'Casual: 〜なきゃ / 〜なくちゃ'],
+    f: ['V-ない → ない + ければなりません / ければならない', 'V-ない → ない + くてはいけません', 'Casual: 〜なきゃ / 〜なくちゃ', 'Spoken, very common: V-ない + といけない (行かないといけない)'],
     x: 'Obligation, built as a double negative: "if you don\'t do it, it won\'t do". なければならない sounds a bit more like a general rule; なくてはいけない a bit more personal, but both mean "must". Casual speech shortens them to 〜なきゃ and 〜なくちゃ, which you will hear in N4/N3 listening.',
     h: '"If not (なければ), it won\'t become (ならない)": a double no = yes, you must.',
     e: [
@@ -251,6 +251,7 @@ export const points: GSrc[] = [
       ['{薬|くすり}を{飲|の}まなくてはいけません。', 'I must take medicine.'],
       ['{今日|きょう}{中|じゅう}にレポートを{出|だ}さなければならない。', 'I have to hand in the report today.'],
       ['もう{帰|かえ}らなきゃ。', 'I gotta go home now. (casual)'],
+      ['{明日|あした}までに{宿題|しゅくだい}を{出|だ}さないといけない。', 'I have to hand in my homework by tomorrow.'],
     ],
     mis: ['×行かないければ → 行かなければ.'],
     cmp: [['〜なくてもいい', 'The opposite: don\'t have to.']],

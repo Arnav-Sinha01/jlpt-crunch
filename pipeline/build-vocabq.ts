@@ -12,7 +12,12 @@ import { ROOT, tokenize } from './tokenize';
 
 const OUT = path.join(ROOT, 'public/data');
 const dir = path.join(ROOT, 'content/vocabq');
-const vocab = JSON.parse(fs.readFileSync(path.join(OUT, 'vocab.json'), 'utf8')) as VocabEntry[];
+const extraFile = path.join(OUT, 'vocab-extra.json');
+const vocab = [
+  ...(JSON.parse(fs.readFileSync(path.join(OUT, 'vocab.json'), 'utf8')) as VocabEntry[]),
+  // the optional N3+ extra words: tested words in that set link to their entry
+  ...(fs.existsSync(extraFile) ? (JSON.parse(fs.readFileSync(extraFile, 'utf8')) as VocabEntry[]) : []),
+];
 let failed = false;
 const fail = (id: string, msg: string) => { failed = true; console.error(`[vocabq] ${id}: ${msg}`); };
 const warn = (id: string, msg: string) => console.warn(`[vocabq] warning ${id}: ${msg}`);
@@ -142,6 +147,6 @@ const data: VocabQData = { iikae, youhou };
 fs.writeFileSync(path.join(OUT, 'vocabq.json'), JSON.stringify(data));
 const count = (xs: { l: number }[]) => [5, 4, 3].map((l) => `N${l} ${xs.filter((x) => x.l === l).length}`).join(', ');
 console.log(`[vocabq] 言い換え: ${count(iikae)} · 用法: ${count(youhou)}`);
-if (offList.length) console.log(`[vocabq] ${offList.length} tested words not on the JLPT lists (kept): ${offList.join(' ')}`);
+if (offList.length) console.log(`[vocabq] ${offList.length} tested words not on the JLPT lists or the extra set (kept): ${offList.join(' ')}`);
 if (process.argv.includes('--readings')) for (const [k, v] of [...readings].sort()) console.log(k, [...v].join(' / '));
 if (failed) { console.error('[vocabq] FAILED validation'); process.exit(1); }

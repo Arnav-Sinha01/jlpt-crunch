@@ -4,7 +4,8 @@ import type { IkItem, VocabEntry, VocabQData, YhItem } from '../src/data/types';
 import { buildIikae, buildYouhou, pickAuthored } from '../src/quiz/authored';
 
 const data = JSON.parse(fs.readFileSync('public/data/vocabq.json', 'utf8')) as VocabQData;
-const vocab = JSON.parse(fs.readFileSync('public/data/vocab.json', 'utf8')) as VocabEntry[];
+// list words and the optional extra words: the app looks both up by id
+const vocab = ['vocab.json', 'vocab-extra.json'].flatMap((f) => JSON.parse(fs.readFileSync(`public/data/${f}`, 'utf8')) as VocabEntry[]);
 const byId = new Map(vocab.map((v) => [v.id, v]));
 
 describe('hand-written 言い換え / 用法 data', () => {

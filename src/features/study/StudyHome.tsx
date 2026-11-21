@@ -5,7 +5,7 @@ import { CourseContinue } from '../course/CoursePages';
 
 /** The study hub: one card per area, each saying what it is and where to start. */
 export function StudyHome() {
-  const { vocab, studyKanji, grammar } = useData();
+  const { vocab, extraVocab, studyKanji, grammar } = useData();
   const byL = <T extends { l: number }>(a: T[]) => [5, 4, 3].map((l) => `N${l} ${a.filter((x) => x.l === l).length}`).join(' · ');
   return (
     <div className="space-y-4">
@@ -15,7 +15,7 @@ export function StudyHome() {
       <div className="grid gap-4 md:grid-cols-2">
         <Area jp="かな" title="Kana" sub="Hiragana and katakana" text="Charts with stroke order and memory hooks, the look-alike sets (シ/ツ, ソ/ン, ぬ/め…), timed reading drills and katakana loanwords."
           actions={<><LinkButton to="/kana" variant="primary" size="sm">Charts &amp; drills</LinkButton><LinkButton to="/kana?tab=quiz" size="sm">Quiz</LinkButton><LinkButton to="/sweep?deck=hira" size="sm">Check what I know</LinkButton></>} />
-        <Area jp="語彙" title="Vocabulary" sub={`${vocab.length.toLocaleString()} words · ${byL(vocab)}`} text="Every word with its reading, meaning, pitch accent, audio and example sentences. Each level is split into S core / A important / B if you have time by how common the word is; filter by tier to see just the core words."
+        <Area jp="語彙" title="Vocabulary" sub={`${vocab.length.toLocaleString()} words · ${byL(vocab)}${extraVocab.length ? ` · +${extraVocab.length} optional extra` : ''}`} text="Every word with its reading, meaning, pitch accent, audio and example sentences. Each level is split into S core / A important / B if you have time by how common the word is; filter by tier to see just the core words. The optional “N3+ extra” set adds common words the lists file under N2 but real N3 tests use; it stays out of your daily minimum."
           actions={<><LinkButton to="/learn?track=vocab" variant="primary" size="sm">Learn new</LinkButton><LinkButton to="/vocab" size="sm">Browse &amp; search</LinkButton><LinkButton to="/quiz?src=vocab&l=5&tier=S&mode=meaning&n=20" size="sm">Quiz</LinkButton><LinkButton to="/practice/vocab" size="sm">Exam questions</LinkButton></>} />
         <Area jp="漢字" title="Kanji" sub={`${studyKanji.length} kanji · ${byL(studyKanji)}`} text="Readings, parts, look-alikes, stroke order, and the words that use each kanji, split into S core / A important / B if you have time. The exam tests kanji through words, so learn them alongside vocabulary."
           actions={<><LinkButton to="/learn?track=kanji" variant="primary" size="sm">Learn new</LinkButton><LinkButton to="/kanji" size="sm">Browse</LinkButton><LinkButton to="/quiz?src=kanji&l=5&tier=S&mode=meaning&n=20" size="sm">Quiz</LinkButton></>} />

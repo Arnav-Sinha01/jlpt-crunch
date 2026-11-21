@@ -9,6 +9,7 @@ import type { ImportResult } from './anki';
 /** Word audio from the user's own (voiced) Anki decks, kept on this device only. */
 export function AnkiCard() {
   const vocab = useData((d) => d.vocab);
+  const extraVocab = useData((d) => d.extraVocab);
   const stored = useLiveQuery(() => db.media.where('key').startsWith('word:').count(), [], 0);
   const sources = useLiveQuery(async () => {
     const names = new Set<string>();
@@ -24,7 +25,7 @@ export function AnkiCard() {
     setErr(''); setRes(null); setBusy('Loading the importer…');
     try {
       const { importAnkiAudio } = await import('./anki');
-      const r = await importAnkiAudio(f, vocab, async (rows) => { await db.media.bulkPut(rows); }, setBusy);
+      const r = await importAnkiAudio(f, [...vocab, ...extraVocab], async (rows) => { await db.media.bulkPut(rows); }, setBusy);
       setRes(r);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));

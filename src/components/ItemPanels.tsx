@@ -7,7 +7,7 @@ import type { KanjiEntry, VocabEntry } from '../data/types';
 import { CONFUSABLE_SETS, type KanaItem } from '../data/kana';
 import { AudioBtn, Furi, Pitch, SentenceView, StrokeOrder, WordHead } from './jp';
 import { hasKanji } from '../lang/jp';
-import { Badge, LevelBadge, cx } from './ui';
+import { Badge, ExtraBadge, LevelBadge, cx } from './ui';
 import { NOTE_COLORS } from './NoteQuickAdd';
 import { rankTier, TierBadge } from './Tier';
 
@@ -95,7 +95,7 @@ export function VocabInfo({ v, sentences = 3, showHead = true }: { v: VocabEntry
           <div className="flex flex-wrap items-center justify-center gap-2">
             {(!hasKanji(v.w) || v.uk) ? null : <span className="sr-only">{v.r}</span>}
             <AudioBtn w={v.w} r={v.r} label="listen" />
-            <LevelBadge l={v.l} /><WordTier v={v} />
+            {v.x ? <ExtraBadge /> : <><LevelBadge l={v.l} /><WordTier v={v} /></>}
           </div>
         </div>
       )}

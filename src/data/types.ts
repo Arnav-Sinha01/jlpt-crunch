@@ -20,7 +20,8 @@ export interface VocabEntry {
   f: number; // corpus frequency (# example sentences containing it)
   k?: string[]; // kanji used in the word
   s?: number[]; // example sentence ids
-  rank: number; // study priority within level (1 = first)
+  rank: number; // study priority within level (1 = first); for extra words, within the extra set
+  x?: 1; // optional "N3+ extra" word (N2 in the unofficial lists, used by N3 tests): never in the quota
 }
 
 export interface KanjiPart {

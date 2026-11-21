@@ -394,8 +394,8 @@ export const points: GSrc[] = [
     ],
   },
   {
-    id: 'question-words', d: '(どうして|なぜ|いつ|どこ|だれ|誰)', t: 'S', p: '何・誰・どこ・いつ・どう・いくら・いくつ・どうして', m: 'question words',
-    f: ['何 (なに/なん) what · 誰 who · どこ where · いつ when', 'どう how · いくら how much (price) · いくつ how many / how old · どうして/なぜ why', 'Question word + が (as subject), never は'],
+    id: 'question-words', d: '(どうして|どうやって|なぜ|((?<![あこそど])いつ|どこ|だれ|誰)(?![もか]))', t: 'S', p: '何・誰・どこ・いつ・どう・どうやって・いくら・いくつ・どうして', m: 'question words',
+    f: ['何 (なに/なん) what · 誰 who · どこ where · いつ when', 'どう how · いくら how much (price) · いくつ how many / how old · どうして/なぜ why', 'どうやって + verb: how, by what means (どうやって行きますか: answer with で: バスで)', 'Question word + が (as subject), never は'],
     x: 'Question words sit where the answer would go; the word order doesn\'t change. 何 is read なん before d/t/n sounds and counters (何ですか, 何時, 何人) and なに elsewhere (何を, 何が). Answer どうして with 〜からです.',
     h: 'Japanese questions are fill-in-the-blank: put the question word in the slot where the answer goes.',
     e: [
@@ -404,6 +404,7 @@ export const points: GSrc[] = [
       ['{誰|だれ}が{窓|まど}を{開|あ}けましたか。', 'Who opened the window?'],
       ['どうして{遅|おく}れましたか。—{電車|でんしゃ}が{止|と}まったからです。', 'Why were you late? — Because the train stopped.'],
       ['{日本|にほん}はどうでしたか。', 'How was Japan?'],
+      ['{駅|えき}までどうやって{行|い}きますか。—バスで{行|い}きます。', 'How do you get to the station? — By bus.'],
     ],
     q: [
       ['A「お{子|こ}さんは＿＿ですか。」B「{五|いつ}つです。」', ['いくつ', 'いくら', 'いつ', 'どう'], 0, 'いくつ = how old (for children) / how many.'],

@@ -9,7 +9,8 @@ get() { # url outfile
 }
 
 # 1. JLPT vocab lists (Waller-based, via open-anki-jlpt-decks)
-for n in 5 4 3; do get "https://raw.githubusercontent.com/jamsinclair/open-anki-jlpt-decks/main/src/n$n.csv" "vocab-n$n.csv"; done
+# N2 is the source of the optional "N3+ extra" set: the common N2-list words the N3/N4 tests also use
+for n in 5 4 3 2; do get "https://raw.githubusercontent.com/jamsinclair/open-anki-jlpt-decks/main/src/n$n.csv" "vocab-n$n.csv"; done
 
 # 2. Kanji inventory with new JLPT levels
 get "https://raw.githubusercontent.com/davidluzgouveia/kanji-data/master/kanji.json" "kanji-data.json"

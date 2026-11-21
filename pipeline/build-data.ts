@@ -52,15 +52,15 @@ const MEANING_FIX: Record<string, string> = {
 // ---------------------------------------------------------------- 1. vocab lists
 // r0: the reading as the source list had it, when we corrected it (ids are assigned from the original rows)
 interface RawVocab { l: Level; w: string; r: string; m: string; alt?: string[]; r0?: string }
-const rawVocab0: RawVocab[] = [];
 const clean = (s: string) => s.replace(/\s*\(かん\)\s*/g, '').replace(/\s+\(/g, '(').replace(/\)\s+/g, ')').trim();
 const trailingKana = (s: string) => (s.match(/[ぁ-ゖ]+$/) ?? [''])[0];
-for (const l of [5, 4, 3] as Level[]) {
-  const rows = parseCsv(fs.readFileSync(path.join(CACHE, `vocab-n${l}.csv`), 'utf8')).slice(1);
-  for (const [w0, r0, m0] of rows) {
+/** One list's words; `row` is the 0-based data row in the file (the extra set's ids come from it, so they stay stable). */
+function readList(file: string, l: Level): (RawVocab & { row: number })[] {
+  const out: (RawVocab & { row: number })[] = [];
+  parseCsv(fs.readFileSync(path.join(CACHE, file), 'utf8')).slice(1).forEach(([w0, r0, m0], row) => {
     const ws = clean(w0).split(/\s*;\s*/).filter(Boolean);
     const rs = clean(r0 || w0).split(/\s*;\s*/).filter(Boolean);
-    if (!ws.length) continue;
+    if (!ws.length) return;
     // "堅; 硬; 固い" -> 堅い, 硬い, 固い
     const tail = trailingKana(ws[ws.length - 1]);
     const wsFull = ws.map((w) => (tail && !trailingKana(w) && /[一-龯]$/.test(w) ? w + tail : w));
@@ -74,9 +74,11 @@ for (const l of [5, 4, 3] as Level[]) {
     // いただく / 頂く: expression and reading swapped in the source list
     if (!/[一-龯]/.test(w) && /[一-龯]/.test(r)) [w, r] = [r, w];
     const alt = [...new Set(wsFull.slice(1))];
-    rawVocab0.push({ l, w, r, m: MEANING_FIX[`${w}|${r}`] ?? (m0 || '').trim(), ...(alt.length ? { alt } : {}), ...(rSrc !== r ? { r0: rSrc } : {}) });
-  }
+    out.push({ l, w, r, m: MEANING_FIX[`${w}|${r}`] ?? (m0 || '').trim(), ...(alt.length ? { alt } : {}), ...(rSrc !== r ? { r0: rSrc } : {}), row });
+  });
+  return out;
 }
+const rawVocab0: RawVocab[] = ([5, 4, 3] as Level[]).flatMap((l) => readList(`vocab-n${l}.csv`, l));
 // ---------------------------------------------------------------- 2. JMdict
 interface JmWord { kanji: { text: string }[]; kana: { text: string }[]; sense: { partOfSpeech: string[]; misc: string[]; gloss: { text: string }[]; appliesToKanji: string[] }[] }
 const jm: { words: JmWord[] } = JSON.parse(fs.readFileSync(path.join(CACHE, 'jmdict-eng-common.json'), 'utf8'));
@@ -98,11 +100,11 @@ function findJm(w: string, r: string): JmWord | undefined {
 const rawVocab: RawVocab[] = [];
 /** rows that only became duplicates after a reading fix: they keep their id slot but aren't output */
 const droppedRow = new Set<number>();
+const dedupKeys = (w: string, r: string) => {
+  const j = findJm(w.replace(/[～〜]/g, ''), r.replace(/[～〜]/g, '')) as (JmWord & { id?: string }) | undefined;
+  return [w + '|' + hira(r), ...(j?.id ? ['jm' + j.id + '|' + hira(r)] : [])];
+};
 {
-  const dedupKeys = (w: string, r: string) => {
-    const j = findJm(w.replace(/[～〜]/g, ''), r.replace(/[～〜]/g, '')) as (JmWord & { id?: string }) | undefined;
-    return [w + '|' + hira(r), ...(j?.id ? ['jm' + j.id + '|' + hira(r)] : [])];
-  };
   // pass 1 on the source readings: decides which rows exist, and so the ids (saved progress is keyed by id)
   const seen0 = new Set<string>();
   for (const v of rawVocab0) {
@@ -198,63 +200,68 @@ const contentPos = new Set(['n', 'v', 'adj', 'adv', 'adn', 'conj', 'int']);
  * such a sentence isn't used as an example for either word.
  */
 const POS_FIT: Record<string, RegExp> = { n: /^(n|pn|adj-na|adj-no|vs)/, v: /^v/, adj: /^adj-i/, adn: /^adj-(pc|f)/, adv: /^adv/, conj: /^conj/, int: /^int/, prt: /^prt/, aux: /^(aux|cop)/ };
-const posOf = (vi: number) => jmFor[vi]?.sense[0]?.partOfSpeech ?? [];
-function whichWord(ids: number[], form: string, tk: Token): Map<number, number> {
-  const all = (xs: number[], share = 1) => new Map(xs.map((vi) => [vi, share]));
-  // a token written in kanji (円, 時間, 開く) already names its word: 円 and ～円 are the same word listed twice
-  if (ids.length < 2 || /[一-龯々〆ヶ]/.test(form)) return all(ids);
-  const exact = ids.filter((vi) => [rawVocab[vi].w, ...(rawVocab[vi].alt ?? [])].some((w) => w.replace(/[～〜]|\(.*?\)/g, '') === form));
-  if (exact.length) return all(exact);
-  const re = POS_FIT[tk[3]];
-  let fit = re ? ids.filter((vi) => posOf(vi).some((x) => re.test(x))) : [];
-  if (!fit.length) return new Map();
-  if (fit.length > 1 && tk[3] === 'v' && tk[1].endsWith('る') && tk[0] !== tk[1]) {
-    const stem = tk[1].slice(0, -1);
-    const cls = tk[0] === stem ? /^v1/ : tk[0].startsWith(stem) && 'らりっ'.includes(tk[0][stem.length]) ? /^v5/ : null;
-    const byCls = cls ? fit.filter((vi) => posOf(vi).some((x) => cls.test(x))) : [];
-    if (byCls.length) fit = byCls;
+/** Credits each word with the corpus sentences it appears in: frequency, the sentences, and how readable each sentence is. */
+function matchCorpus(L: RawVocab[], J: (JmWord | undefined)[], idx: Map<string, number[]>) {
+  const posOf = (vi: number) => J[vi]?.sense[0]?.partOfSpeech ?? [];
+  function whichWord(ids: number[], form: string, tk: Token): Map<number, number> {
+    const all = (xs: number[], share = 1) => new Map(xs.map((vi) => [vi, share]));
+    // a token written in kanji (円, 時間, 開く) already names its word: 円 and ～円 are the same word listed twice
+    if (ids.length < 2 || /[一-龯々〆ヶ]/.test(form)) return all(ids);
+    const exact = ids.filter((vi) => [L[vi].w, ...(L[vi].alt ?? [])].some((w) => w.replace(/[～〜]|\(.*?\)/g, '') === form));
+    if (exact.length) return all(exact);
+    const re = POS_FIT[tk[3]];
+    let fit = re ? ids.filter((vi) => posOf(vi).some((x) => re.test(x))) : [];
+    if (!fit.length) return new Map();
+    if (fit.length > 1 && tk[3] === 'v' && tk[1].endsWith('る') && tk[0] !== tk[1]) {
+      const stem = tk[1].slice(0, -1);
+      const cls = tk[0] === stem ? /^v1/ : tk[0].startsWith(stem) && 'らりっ'.includes(tk[0][stem.length]) ? /^v5/ : null;
+      const byCls = cls ? fit.filter((vi) => posOf(vi).some((x) => cls.test(x))) : [];
+      if (byCls.length) fit = byCls;
+    }
+    return all(fit, 1 / fit.length);
   }
-  return all(fit, 1 / fit.length);
-}
-const hits: Map<number, Set<number>> = new Map(); // vocab index -> sentence ids
-const freq = new Array(rawVocab.length).fill(0);
-const sentenceKnown = new Map<number, { unknown: number; maxLevel: number; words: Set<number> }>();
-for (const [idStr, toks] of Object.entries(tokenized)) {
-  const id = +idStr;
-  const found = new Map<number, number>(); // vocab index -> share of this sentence's credit
-  let unknown = 0;
-  for (let i = 0; i < toks.length; i++) {
-    let matched = false;
-    for (let len = 3; len >= 1 && !matched; len--) {
-      if (i + len > toks.length) continue;
-      const span = toks.slice(i, i + len);
-      const surf = span.map((t) => t[0]).join('');
-      const based = span.slice(0, -1).map((t) => t[0]).join('') + span[len - 1][1];
-      for (const form of len === 1 ? [toks[i][1], toks[i][0], hira(toks[i][1])] : [based, surf]) {
-        const ids0 = vocabIdx.get(form);
-        const tk = toks[i];
-        const ids = ids0?.filter((vi) => {
-          if (len > 1) return true;
-          const jpos = jmFor[vi]?.sense[0]?.partOfSpeech ?? [];
-          if ((tk[3] === 'prt' || tk[3] === 'aux') && !jpos.some((x) => /^(prt|aux|cop|conj)/.test(x))) return false;
-          const conj = !!tk[5] && tk[0] !== tk[1];
-          if (conj) return form !== tk[0]; // conjugated: only base-form matches
-          return hira(rawVocab[vi].r.replace(/[～〜]|\(.*?\)/g, '')) === tk[2]; // reading must agree
-        });
-        if (ids?.length) {
-          for (const [vi, w] of len === 1 ? whichWord(ids, form, toks[i]) : new Map(ids.map((x) => [x, 1]))) found.set(vi, Math.max(found.get(vi) ?? 0, w));
-          matched = true;
-          if (len > 1) i += len - 1;
-          break;
+  const hits: Map<number, Set<number>> = new Map(); // vocab index -> sentence ids
+  const freq = new Array(L.length).fill(0);
+  const sentenceKnown = new Map<number, { unknown: number; maxLevel: number; words: Set<number> }>();
+  for (const [idStr, toks] of Object.entries(tokenized)) {
+    const id = +idStr;
+    const found = new Map<number, number>(); // vocab index -> share of this sentence's credit
+    let unknown = 0;
+    for (let i = 0; i < toks.length; i++) {
+      let matched = false;
+      for (let len = 3; len >= 1 && !matched; len--) {
+        if (i + len > toks.length) continue;
+        const span = toks.slice(i, i + len);
+        const surf = span.map((t) => t[0]).join('');
+        const based = span.slice(0, -1).map((t) => t[0]).join('') + span[len - 1][1];
+        for (const form of len === 1 ? [toks[i][1], toks[i][0], hira(toks[i][1])] : [based, surf]) {
+          const ids0 = idx.get(form);
+          const tk = toks[i];
+          const ids = ids0?.filter((vi) => {
+            if (len > 1) return true;
+            const jpos = J[vi]?.sense[0]?.partOfSpeech ?? [];
+            if ((tk[3] === 'prt' || tk[3] === 'aux') && !jpos.some((x) => /^(prt|aux|cop|conj)/.test(x))) return false;
+            const conj = !!tk[5] && tk[0] !== tk[1];
+            if (conj) return form !== tk[0]; // conjugated: only base-form matches
+            return hira(L[vi].r.replace(/[～〜]|\(.*?\)/g, '')) === tk[2]; // reading must agree
+          });
+          if (ids?.length) {
+            for (const [vi, w] of len === 1 ? whichWord(ids, form, toks[i]) : new Map(ids.map((x) => [x, 1]))) found.set(vi, Math.max(found.get(vi) ?? 0, w));
+            matched = true;
+            if (len > 1) i += len - 1;
+            break;
+          }
         }
       }
+      if (!matched && contentPos.has(toks[i][3]) && !/^[\d０-９]+$/.test(toks[i][0]) && toks[i][4] !== '固有名詞' && toks[i][4] !== '非自立' && toks[i][4] !== '数') unknown++;
     }
-    if (!matched && contentPos.has(toks[i][3]) && !/^[\d０-９]+$/.test(toks[i][0]) && toks[i][4] !== '固有名詞' && toks[i][4] !== '非自立' && toks[i][4] !== '数') unknown++;
+    let maxLevel = 5;
+    for (const [vi, w] of found) { freq[vi] += w; if (w === 1) (hits.get(vi) ?? hits.set(vi, new Set()).get(vi)!).add(id); maxLevel = Math.min(maxLevel, L[vi].l); }
+    sentenceKnown.set(id, { unknown, maxLevel, words: new Set(found.keys()) });
   }
-  let maxLevel = 5;
-  for (const [vi, w] of found) { freq[vi] += w; if (w === 1) (hits.get(vi) ?? hits.set(vi, new Set()).get(vi)!).add(id); maxLevel = Math.min(maxLevel, rawVocab[vi].l); }
-  sentenceKnown.set(id, { unknown, maxLevel, words: new Set(found.keys()) });
+  return { freq, hits, sentenceKnown };
 }
+const { freq, hits, sentenceKnown } = matchCorpus(rawVocab, jmFor, vocabIdx);
 
 // pick up to 3 sentences per word: no unknown words, nothing harder than the word's own level, ~8–25 chars
 const chosen = new Map<number, number[]>();
@@ -283,18 +290,7 @@ rawVocab.forEach((v, vi) => {
 });
 
 // ---------------------------------------------------------------- 6. vocab output
-const vocab: VocabEntry[] = [];
-const rankCounter: Record<number, number> = {};
-const order = rawVocab.map((v, i) => i).sort((a, b) => rawVocab[a].l !== rawVocab[b].l ? rawVocab[b].l - rawVocab[a].l : freq[b] - freq[a]);
-const idOf = new Array<string>(rawVocab.length);
-const levelCount: Record<number, number> = {};
-rawVocab.forEach((v, i) => { levelCount[v.l] = (levelCount[v.l] ?? 0) + 1; idOf[i] = `v${v.l}-${String(levelCount[v.l]).padStart(4, '0')}`; });
-for (const i of order) {
-  if (droppedRow.has(i)) continue;
-  const v = rawVocab[i];
-  const j = jmFor[i];
-  rankCounter[v.l] = (rankCounter[v.l] ?? 0) + 1;
-  const e: VocabEntry = { id: idOf[i], l: v.l, w: v.w, r: v.r, m: v.m, f: Math.round(freq[i]), rank: rankCounter[v.l] };
+function decorate(e: VocabEntry, v: RawVocab, j: JmWord | undefined, ss: number[] | undefined) {
   if (v.alt) e.alt = v.alt;
   if (j) {
     const senses = j.sense.filter((s) => !s.appliesToKanji.length || s.appliesToKanji.includes('*') || s.appliesToKanji.includes(v.w));
@@ -308,11 +304,72 @@ for (const i of order) {
   if (a) e.a = a;
   const ks = [...new Set([...v.w].filter(isKanji))].filter((c) => c !== '々');
   if (ks.length) e.k = ks;
-  const ss = chosen.get(i);
   if (ss?.length) e.s = ss;
+}
+const vocab: VocabEntry[] = [];
+const rankCounter: Record<number, number> = {};
+const order = rawVocab.map((v, i) => i).sort((a, b) => rawVocab[a].l !== rawVocab[b].l ? rawVocab[b].l - rawVocab[a].l : freq[b] - freq[a]);
+const idOf = new Array<string>(rawVocab.length);
+const levelCount: Record<number, number> = {};
+rawVocab.forEach((v, i) => { levelCount[v.l] = (levelCount[v.l] ?? 0) + 1; idOf[i] = `v${v.l}-${String(levelCount[v.l]).padStart(4, '0')}`; });
+for (const i of order) {
+  if (droppedRow.has(i)) continue;
+  const v = rawVocab[i];
+  const j = jmFor[i];
+  rankCounter[v.l] = (rankCounter[v.l] ?? 0) + 1;
+  const e: VocabEntry = { id: idOf[i], l: v.l, w: v.w, r: v.r, m: v.m, f: Math.round(freq[i]), rank: rankCounter[v.l] };
+  decorate(e, v, j, chosen.get(i));
   vocab.push(e);
 }
 vocab.sort((a, b) => (a.id < b.id ? -1 : 1));
+
+// ---------------------------------------------------------------- 6b. optional "N3+ extra" words
+// The official sample tests use a fair number of words the unofficial lists file under N2 (出張, 余る, 曲げる, 慰める…).
+// The most frequent N2-list words become an optional set: learned only when chosen, never part of the daily quota,
+// the Learn order or coverage. A second corpus pass, so nothing about the lists' own words changes.
+const EXTRA_N = 500;
+const mainKeys = new Set(rawVocab.flatMap((v) => [...dedupKeys(v.w, v.r0 ?? v.r), ...dedupKeys(v.w, v.r)]));
+const extraRaw: (RawVocab & { row: number })[] = [];
+for (const v of readList('vocab-n2.csv', 3)) {
+  if (/[()（）～〜…・]/.test(v.w + v.r)) continue; // affixes and set phrases
+  if (vocabIdx.has(v.w)) continue; // same spelling as a list word: its sentences can't be told apart
+  const keys = dedupKeys(v.w, v.r);
+  if (keys.some((k) => mainKeys.has(k))) continue;
+  keys.forEach((k) => mainKeys.add(k));
+  extraRaw.push(v);
+}
+const jmX = extraRaw.map((v) => findJm(v.w, v.r));
+const idxX = new Map<string, number[]>();
+extraRaw.forEach((v, i) => {
+  const forms = new Set<string>([v.w, ...(v.alt ?? [])]);
+  if (jmX[i]?.sense.some((s) => s.misc.includes('uk')) || !/[一-龯]/.test(v.w)) forms.add(hira(v.r));
+  // a kana form a list word also has would steal that word's sentences
+  for (const f of forms) if (f && !vocabIdx.has(f)) (idxX.get(f) ?? idxX.set(f, []).get(f)!).push(i);
+});
+const mX = matchCorpus(extraRaw, jmX, idxX);
+const pickX = extraRaw.map((_, i) => i).filter((i) => mX.freq[i] > 0).sort((a, b) => mX.freq[b] - mX.freq[a] || a - b).slice(0, EXTRA_N);
+const extraVocab: VocabEntry[] = pickX.map((i, n) => {
+  const v = extraRaw[i];
+  // sentences: few words outside the lists, and as few other extra words as possible
+  const scored = [...(mX.hits.get(i) ?? [])].filter((sid) => eng.has(j2e.get(sid)!)).map((sid) => {
+    const nX = mX.sentenceKnown.get(sid)!.words.size;
+    const len = jpn.get(sid)!.length;
+    const lenPen = len < 6 ? 6 - len : len > 25 ? (len - 25) * 0.7 : 0;
+    const e = eng.get(j2e.get(sid)!) ?? '';
+    return { sid, score: Math.max(0, sentenceKnown.get(sid)!.unknown - nX) * 4 + (nX - 1) * 1.5 + lenPen + (e.length > 90 ? 3 : 0) + (usedSentences.has(sid) ? 0.5 : 0) };
+  }).sort((a, b) => a.score - b.score);
+  const pick: number[] = [];
+  const texts = new Set<string>();
+  for (const x of scored) {
+    if (pick.length >= 3) break;
+    const t = jpn.get(x.sid)!.replace(/[。！？!?、]/g, '');
+    if (texts.has(t)) continue;
+    texts.add(t); pick.push(x.sid); usedSentences.add(x.sid);
+  }
+  const e: VocabEntry = { id: `vx-${String(v.row + 1).padStart(4, '0')}`, l: 3, x: 1, w: v.w, r: v.r, m: v.m, f: Math.round(mX.freq[i]), rank: n + 1 };
+  decorate(e, v, jmX[i], pick);
+  return e;
+});
 
 // ---------------------------------------------------------------- 7. kanji
 interface KD { strokes: number; grade: number | null; freq: number | null; jlpt_new: number | null; meanings: string[]; readings_on: string[]; readings_kun: string[] }
@@ -323,7 +380,7 @@ const hex = (ch: string) => ch.codePointAt(0)!.toString(16).padStart(5, '0');
 const kvgRaw = (ch: string) => { const f = kvgZip[`kanji/${hex(ch)}.svg`]; return f ? strFromU8(f) : undefined; };
 
 const studyKanji = Object.keys(kd).filter((c) => [5, 4, 3].includes(kd[c].jlpt_new ?? 0));
-const vocabKanji = new Set(vocab.flatMap((v) => v.k ?? []));
+const vocabKanji = new Set([...vocab, ...extraVocab].flatMap((v) => v.k ?? []));
 const allChars = new Set([...studyKanji, ...vocabKanji]);
 // for phonetic families, look at all jouyou-ish kanji in kanji-data with a level or grade
 const familyPool = Object.keys(kd).filter((c) => kd[c].jlpt_new || kd[c].grade);
@@ -430,9 +487,10 @@ for (const ch of [...allChars, ...kanaChars]) {
 for (const [k, m] of Object.entries(kvgShards)) fs.writeFileSync(path.join(OUT, 'kanjivg', `${k}.json`), JSON.stringify(m));
 
 // ---------------------------------------------------------------- 9. sentences + write
-const sentIds = new Set(vocab.flatMap((v) => v.s ?? []));
+const sentIds = new Set([...vocab, ...extraVocab].flatMap((v) => v.s ?? []));
 const sentences: Sentence[] = [...sentIds].map((id) => ({ id, j: jpn.get(id)!, e: eng.get(j2e.get(id)!)!, t: tokenized[id] }));
 fs.writeFileSync(path.join(OUT, 'vocab.json'), JSON.stringify(vocab));
+fs.writeFileSync(path.join(OUT, 'vocab-extra.json'), JSON.stringify(extraVocab));
 fs.writeFileSync(path.join(OUT, 'kanji.json'), JSON.stringify(kanjiOut));
 fs.writeFileSync(path.join(OUT, 'sentences.json'), JSON.stringify(sentences));
 
@@ -440,6 +498,9 @@ const report = {
   builtAt: new Date().toISOString(),
   vocab: Object.fromEntries([5, 4, 3].map((l) => [`N${l}`, vocab.filter((v) => v.l === l).length])),
   vocabWithSentences: vocab.filter((v) => v.s?.length).length,
+  extraVocab: extraVocab.length,
+  extraWithSentences: extraVocab.filter((v) => v.s?.length).length,
+  extraMinCorpusCount: extraVocab.at(-1)?.f ?? 0,
   vocabWithAccent: vocab.filter((v) => v.a).length,
   vocabWithJmdict: vocab.filter((v) => v.p).length,
   kanjiStudy: Object.fromEntries([5, 4, 3].map((l) => [`N${l}`, kanjiOut.filter((k) => k.l === l).length])),

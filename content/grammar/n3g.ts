@@ -376,7 +376,7 @@ export const points: GSrc[] = [
   },
   {
     id: 'neg-adverbs', t: 'S', d: '(決して|めったに|必ずしも|少しも|ちっとも|大して|たいして)|(^|[、。「])別に', p: '決して / めったに / 別に / 必ずしも / 少しも・ちっとも / 大して + 〜ない', m: 'adverbs that need a negative ending',
-    f: ['決して〜ない: never (strong will or warning)', 'めったに〜ない: hardly ever', '別に〜ない: not particularly', '必ずしも〜ない / 〜とは限らない: not necessarily', '少しも / ちっとも〜ない: not at all (ちっとも is casual)', '大して / それほど〜ない: not very'],
+    f: ['決して〜ない: never (strong will or warning)', 'めったに〜ない: hardly ever', '別に〜ない: not particularly', '必ずしも〜ない / 〜とは限らない: not necessarily', '少しも / ちっとも〜ない: not at all (ちっとも is casual)', '大して / それほど〜ない: not very', 'とても + potential-ない: can’t possibly (とても一日では終わらない)'],
     x: 'These adverbs promise a negative at the end of the sentence, which is why the exam uses them in 文法形式 and 用法 questions: if you see めったに, the verb must be negative. Each has its own nuance: 決して is strong (決して忘れない = I will never forget); めったに is about frequency (めったに怒らない = rarely gets angry); 別に is "not especially" (often a cool reply: 別に。); 必ずしも softens a generalisation (高い物が必ずしもいいとは限らない).',
     h: 'A ⛔ sign at the start of the road: you KNOW the sentence will end in ない.',
     n: '全く can be negative ("not at all") or positive ("totally": 全く困った). 別に on its own (別に。) is a curt "nothing / not really".',

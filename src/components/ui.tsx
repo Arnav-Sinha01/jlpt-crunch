@@ -45,6 +45,11 @@ export function LevelBadge({ l }: { l: number }) {
   return <span className={cx('inline-flex rounded-md border px-1.5 py-0.5 text-xs font-semibold', c)}>{l >= 1 && l <= 5 ? `N${l}` : 'ref'}</span>;
 }
 
+/** An optional “N3+ extra” word: N2 in the unofficial lists, but used by real N3 tests. */
+export function ExtraBadge() {
+  return <span title="Optional extra word: filed under N2 in the unofficial lists, but used by real N3 tests. Not part of your daily minimum." className="inline-flex rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">N3+ extra</span>;
+}
+
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="rounded border border-line bg-panel2 px-1.5 py-0.5 font-mono text-[11px] text-muted">{children}</kbd>;
 }

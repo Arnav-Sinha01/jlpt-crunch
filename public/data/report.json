@@ -1,11 +1,14 @@
 {
-  "builtAt": "2026-11-16T08:50:23.921Z",
+  "builtAt": "2026-11-21T10:17:29.427Z",
   "vocab": {
     "N5": 714,
     "N4": 663,
     "N3": 2077
   },
   "vocabWithSentences": 3354,
+  "extraVocab": 500,
+  "extraWithSentences": 500,
+  "extraMinCorpusCount": 12,
   "vocabWithAccent": 3135,
   "vocabWithJmdict": 3392,
   "kanjiStudy": {
@@ -13,8 +16,8 @@
     "N4": 166,
     "N3": 367
   },
-  "kanjiTotal": 1428,
-  "kanjiWithFamily": 754,
-  "sentences": 9841,
-  "svgs": 1605
+  "kanjiTotal": 1512,
+  "kanjiWithFamily": 800,
+  "sentences": 11336,
+  "svgs": 1689
 }

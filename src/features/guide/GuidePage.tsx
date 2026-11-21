@@ -138,7 +138,7 @@ const MAP: [string, [string, string, string][]][] = [
 ];
 
 function Numbers() {
-  const { vocab, studyKanji } = useData();
+  const { vocab, extraVocab, studyKanji } = useData();
   const v = (l: number) => vocab.filter((x) => x.l === l).length;
   const k = (l: number) => studyKanji.filter((x) => x.l === l).length;
   return (
@@ -154,7 +154,7 @@ function Numbers() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted">The JLPT has published no official lists since 2010. These lists (Jonathan Waller’s) are the de-facto standard. Real exams also use some words outside them, which is why reading practice and guessing from kanji matter.</p>
+        <p className="mt-3 text-xs text-muted">The JLPT has published no official lists since 2010. These lists (Jonathan Waller’s) are the de-facto standard. Real exams also use some words outside them, which is why reading practice and guessing from kanji matter. In the official 2018 N3 sample paper, 8 of the 35 vocabulary questions tested words these lists file under N2 or higher (出張, 余る, 曲げる…).{extraVocab.length > 0 && <> The optional <Link className="text-accent underline" to="/vocab?l=extra">N3+ extra set</Link> holds the {extraVocab.length} most common of those N2 words. It stays out of your daily minimum.</>}</p>
       </Card>
       <Card title="What that means in 3 weeks">
         <P>If the N3 layer (~{v(3)} words, {k(3)} kanji) were entirely new, you’d need about {Math.ceil(v(3) / 18)} words and {Math.ceil(k(3) / 18)} kanji a day over 18 learning days. That’s a lot, so the app helps you in three ways:</P>

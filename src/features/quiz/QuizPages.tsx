@@ -31,6 +31,8 @@ export interface QuizCfg {
   set?: string;
   levels: Level[];
   tiers: Tier[];
+  /** words: also the optional N3+ extra words (not tiered, so the tier choice doesn't apply to them) */
+  x?: boolean;
   filter: Filter;
   unit?: string;
   mode: string;
@@ -61,6 +63,7 @@ export function parseCfg(p: URLSearchParams): QuizCfg {
     set,
     levels: levels.length ? levels : [5],
     tiers: tiers.length ? tiers : [...TIERS],
+    ...(src === 'vocab' && p.get('x') === '1' ? { x: true } : {}),
     filter: (['all', 'started', 'new', 'missed'].includes(p.get('f') ?? '') ? p.get('f') : 'all') as Filter,
     unit: p.get('unit') ?? undefined,
     mode: p.get('mode') ?? DEFAULT_MODE[src],
@@ -73,7 +76,7 @@ export function cfgQuery(c: QuizCfg): string {
     if (c.set) p.set('set', c.set);
     else { p.set('script', c.script); p.set('rows', c.rows.join(',')); if (c.groups.length) p.set('groups', c.groups.join(',')); }
   } else if (c.src === 'unit') p.set('unit', c.unit ?? '');
-  else { p.set('l', c.levels.join(',')); if (c.tiers.length < 3) p.set('tier', c.tiers.join(',')); if (c.filter !== 'all') p.set('f', c.filter); }
+  else { p.set('l', c.levels.join(',')); if (c.tiers.length < 3) p.set('tier', c.tiers.join(',')); if (c.filter !== 'all') p.set('f', c.filter); if (c.src === 'vocab' && c.x) p.set('x', '1'); }
   p.set('mode', c.mode);
   p.set('n', String(c.n));
   return p.toString();
@@ -87,7 +90,7 @@ export function cfgLabel(c: QuizCfg): string {
   const head = c.src === 'kana'
     ? c.set ? KANA_SET_BY_ID.get(c.set)!.title : `${SCRIPT_LABEL[c.script]} ${c.rows.length === BASIC_ROWS.length && c.rows.every((r, i) => r === BASIC_ROWS[i]) ? 'chart' : c.rows.join('')}${c.groups.includes('yoon') ? ' +ゃゅょ' : ''}${c.groups.includes('extended') ? ' +ファ…' : ''}`
     : c.src === 'unit' ? `Unit quiz: ${UNIT_BY_ID.get(c.unit ?? '')?.title ?? '?'}`
-    : `${lv} ${c.src === 'vocab' ? 'words' : c.src === 'kanji' ? 'kanji' : 'grammar'}`;
+    : `${lv}${c.src === 'vocab' && c.x ? ' + extra' : ''} ${c.src === 'vocab' ? 'words' : c.src === 'kanji' ? 'kanji' : 'grammar'}`;
   return [head, tiers, FILTER_LABEL[c.filter], modeLabel(c), c.n ? `${c.n} questions` : 'all'].filter(Boolean).join(' · ');
 }
 
@@ -119,7 +122,7 @@ export function poolOf(c: QuizCfg, d: Data, snap?: Snapshot) {
   const keep = (id: string) => c.filter === 'all' || !snap ? true : c.filter === 'started' ? snap.started.has(id) : c.filter === 'new' ? !snap.started.has(id) : snap.missed.has(id);
   return {
     kana: () => (c.set ? kanaSetItems(KANA_SET_BY_ID.get(c.set)!) : kanaByRows(c.script, c.rows, c.groups)),
-    vocab: () => d.vocab.filter((v) => c.levels.includes(v.l) && c.tiers.includes(rankTier(v, d.vocab)) && keep(v.id)),
+    vocab: () => [...d.vocab.filter((v) => c.levels.includes(v.l) && c.tiers.includes(rankTier(v, d.vocab)) && keep(v.id)), ...(c.src === 'vocab' && c.x ? d.extraVocab.filter((v) => keep(v.id)) : [])],
     kanji: () => d.studyKanji.filter((k) => c.levels.includes(k.l as Level) && c.tiers.includes(rankTier(k, d.studyKanji)) && keep(`k:${k.c}`)),
     grammar: () => d.grammar.filter((g) => c.levels.includes(g.l) && c.tiers.includes(g.tier) && keep(`g:${g.id}`)),
   };
@@ -244,6 +247,7 @@ export function QuizBuilder({ lockSrc, initial }: { lockSrc?: Src; initial?: Qui
         <div className="space-y-3">
           <Row label="Level"><Chips options={[5, 4, 3].map((l) => ({ value: l as Level, label: `N${l}` }))} value={c.levels} onChange={(levels) => up({ levels })} /></Row>
           <Row label="Tier"><Chips options={TIERS.map((t) => ({ value: t, label: `${t} ${TIER_LABEL[t]}` }))} value={c.tiers} onChange={(tiers) => up({ tiers })} /></Row>
+          {c.src === 'vocab' && d.extraVocab.length > 0 && <Row label="Extra words"><Segmented value={c.x ? 'on' : 'off'} onChange={(v) => up({ x: v === 'on' })} options={[{ value: 'off', label: 'Lists only' }, { value: 'on', label: `+ ${d.extraVocab.length} N3+ extra words` }]} /></Row>}
           <Row label="Which"><Segmented value={c.filter} onChange={(filter) => up({ filter })} options={[{ value: 'all' as Filter, label: 'All' }, { value: 'started' as Filter, label: 'Started' }, { value: 'new' as Filter, label: 'Not started' }, { value: 'missed' as Filter, label: 'Missed before' }]} /></Row>
         </div>
       )}

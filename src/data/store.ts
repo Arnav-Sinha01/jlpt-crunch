@@ -10,9 +10,11 @@ interface DataState {
   ready: boolean;
   error?: string;
   vocab: VocabEntry[];
+  /** optional “N3+ extra” words (N2 in the unofficial lists, seen on N3 tests): only studied when chosen */
+  extraVocab: VocabEntry[];
   kanji: KanjiEntry[]; // includes reference kanji beyond N3 (l not in 5/4/3)
   studyKanji: KanjiEntry[];
-  vocabById: Map<string, VocabEntry>;
+  vocabById: Map<string, VocabEntry>; // list words and extra words
   vocabByForm: Map<string, VocabEntry[]>; // written form and reading
   kanjiByChar: Map<string, KanjiEntry>;
   sentences?: Map<number, Sentence>;
@@ -45,6 +47,7 @@ let bunshoPromise: Promise<Bunsho[]> | undefined;
 export const useData = create<DataState>((set, get) => ({
   ready: false,
   vocab: [],
+  extraVocab: [],
   kanji: [],
   studyKanji: [],
   vocabById: new Map(),
@@ -55,20 +58,22 @@ export const useData = create<DataState>((set, get) => ({
   async load() {
     if (get().ready) return;
     try {
-      const [vocab, kanji, grammar] = await Promise.all([
+      const [vocab, kanji, grammar, extraVocab] = await Promise.all([
         fetch(dataUrl('vocab.json')).then((r) => r.json() as Promise<VocabEntry[]>),
         fetch(dataUrl('kanji.json')).then((r) => r.json() as Promise<KanjiEntry[]>),
         fetch(dataUrl('grammar.json')).then((r) => (r.ok ? (r.json() as Promise<GrammarPoint[]>) : [])).catch(() => [] as GrammarPoint[]),
+        fetch(dataUrl('vocab-extra.json')).then((r) => (r.ok ? (r.json() as Promise<VocabEntry[]>) : [])).catch(() => [] as VocabEntry[]),
       ]);
-      const vocabById = new Map(vocab.map((v) => [v.id, v]));
+      const vocabById = new Map([...vocab, ...extraVocab].map((v) => [v.id, v]));
       const vocabByForm = new Map<string, VocabEntry[]>();
       const add = (k: string, v: VocabEntry) => { const key = k.replace(/[～〜]/g, ''); (vocabByForm.get(key) ?? vocabByForm.set(key, []).get(key)!).push(v); };
-      for (const v of vocab) { add(v.w, v); add(v.r, v); v.alt?.forEach((a) => add(a, v)); }
+      // list words first, so a form both share finds the list word
+      for (const v of [...vocab, ...extraVocab]) { add(v.w, v); add(v.r, v); v.alt?.forEach((a) => add(a, v)); }
       const kanjiByChar = new Map(kanji.map((k) => [k.c, k]));
       const studyKanji = kanji.filter((k) => k.l >= 3 && k.l <= 5);
       // grammar is taught in course order: each point after the ones it builds on, B points last in their level
       for (const g of grammar) g.rank = courseRank(g.id, g.tier, g.rank);
-      set({ ready: true, vocab, kanji, studyKanji, vocabById, vocabByForm, kanjiByChar, grammar, grammarById: new Map(grammar.map((g) => [g.id, g])) });
+      set({ ready: true, vocab, extraVocab, kanji, studyKanji, vocabById, vocabByForm, kanjiByChar, grammar, grammarById: new Map(grammar.map((g) => [g.id, g])) });
     } catch (e) {
       set({ error: String(e) });
     }

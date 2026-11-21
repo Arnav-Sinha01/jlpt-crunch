@@ -41,6 +41,14 @@ export function LearnPage() {
   const from = params.get('from') ?? undefined;
   const kanaSet = params.get('set') ? KANA_SET_BY_ID.get(params.get('set')!) : undefined;
   const fromCourse = !!(unit || kanaSet);
+  // the optional N3+ extra words: only when asked for, most frequent first, outside the daily minimum
+  const extraSet = track === 'vocab' && params.get('set') === 'extra';
+  const extraVocab = useData((d) => d.extraVocab);
+  const extraStarted = useLiveQuery(async () => {
+    if (track !== 'vocab' || !extraVocab.length) return 0;
+    const ids = new Set((await db.cards.where('track').equals('vocab').primaryKeys()).map((id) => String(id).split('#')[0]));
+    return extraVocab.filter((v) => ids.has(v.id)).length;
+  }, [track, extraVocab, stage], 0);
   const stats = useLiveQuery(() => trackStats(), [stage]);
   const due = useLiveQuery(() => db.cards.where('due').belowOrEqual(Date.now()).count(), [], 0);
   const setItem = useCurrentItem((x) => x.setItem);
@@ -57,6 +65,10 @@ export function LearnPage() {
       const [cards, prog] = await Promise.all([db.cards.where('track').equals('kana').primaryKeys(), db.progress.where('track').equals('kana').toArray()]);
       const started = new Set([...cards.map((id) => String(id).split('#')[0]), ...prog.filter((x) => x.sweep === 'known').map((x) => x.itemId)]);
       r = kanaSetItems(kanaSet).filter((k) => !started.has(k.id)).slice(0, s.batchSize).map((k, i) => ({ itemId: k.id, track: 'kana' as const, level: 0, rank: i + 1 }));
+    } else if (extraSet) {
+      const [cards, prog] = await Promise.all([db.cards.where('track').equals('vocab').primaryKeys(), db.progress.where('track').equals('vocab').toArray()]);
+      const started = new Set([...cards.map((id) => String(id).split('#')[0]), ...prog.filter((x) => x.sweep === 'known').map((x) => x.itemId)]);
+      r = extraVocab.filter((v) => !started.has(v.id)).sort((a, b) => a.rank - b.rank).slice(0, s.batchSize).map((v) => ({ itemId: v.id, track: 'vocab' as const, level: v.l, rank: v.rank }));
     } else {
       r = await nextNewRefs(track, track === 'grammar' ? nGrammar : s.batchSize, levels === 'all' ? undefined : [levels]);
       if (track === 'grammar' && r.length) {
@@ -139,7 +151,7 @@ export function LearnPage() {
         </SessionSummary>
       )}
       {stage === 'done' && !result && (
-        <Card><p className="text-muted">{fromCourse ? 'Everything in this part of the course is started already. 🎉' : 'Nothing new left in this selection. 🎉 Try another level or track.'}</p>
+        <Card><p className="text-muted">{fromCourse ? 'Everything in this part of the course is started already. 🎉' : extraSet ? 'You’ve started every extra word. 🎉' : 'Nothing new left in this selection. 🎉 Try another level or track.'}</p>
           {fromCourse && <div className="mt-3 flex flex-wrap gap-2">{course?.next && <LinkButton size="sm" variant="primary" to={brickHref(course.next.brick, course)}>Continue the course →</LinkButton>}{unit && <LinkButton size="sm" to={`/course/${unit.id}`}>Back to the unit</LinkButton>}</div>}
         </Card>
       )}
@@ -161,6 +173,16 @@ export function LearnPage() {
           </div>
         </Card>
       )}
+      {extraSet && stage === 'pick' && (
+        <Card className="border-amber-500/50">
+          <p className="text-sm"><b>Optional: N3+ extra words</b> ({extraStarted} of {extraVocab.length} started). These are the {extraVocab.length} most common words that the unofficial lists file under N2, though real N3 tests use them too (出張, 余る, 曲げる…). Most frequent first.</p>
+          <p className="mt-1 text-sm text-muted">They don’t count toward your daily minimum, so learn them after it’s done. Their reviews then come up with your other words. Start a batch below.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <LinkButton to="/vocab?l=extra">See the list</LinkButton>
+            <Link to="/learn?track=vocab" className="self-center text-sm text-accent hover:underline">Back to the normal order</Link>
+          </div>
+        </Card>
+      )}
       <PageTitle sub="Each batch is a short lesson followed by your first review. Short-interval cards come back in the same session.">Learn new</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
@@ -176,6 +198,9 @@ export function LearnPage() {
         <p className="mt-3 text-sm text-muted">{track === 'grammar'
           ? <>Priority order: points you marked “don’t know” first, then N5 → N4 → N3, and within each level in <Link className="text-accent underline" to="/course">course order</Link>, so each point comes after the ones it builds on (B “if you have time” points last). N5/N4 get exactly the same lessons as N3.</>
           : 'Priority order: items you marked “don’t know” in the knowledge check first, then N5 → N4 → N3, and within each level S core → A important → B if you have time. N5/N4 get exactly the same lessons as N3.'}</p>
+        {track === 'vocab' && !extraSet && extraVocab.length > 0 && (
+          <p className="mt-2 text-sm text-muted">Done your minimum? <Link className="text-accent underline" to="/learn?track=vocab&set=extra">N3+ extra words</Link>: {extraVocab.length} common words the lists file under N2 that N3 tests also use ({extraStarted} started). Optional, outside the daily minimum.</p>
+        )}
         {(() => {
           if (levels !== 'all' || track === 'kana' || !ts) return null;
           // N5/N4 items neither checked nor started: Priority order would teach these as new before any N3 item
