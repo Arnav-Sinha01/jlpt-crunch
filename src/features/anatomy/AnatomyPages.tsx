@@ -11,6 +11,7 @@ import { Loot } from '../../game/GameUi';
 import { useCurrentItem } from '../../lib/current';
 import { Marked, QuizItem } from '../grammar/GrammarViews';
 import { ItemNotes } from '../../components/ItemPanels';
+import { CourseNav } from '../course/CoursePages';
 
 const DONE_KEY = 'anatomyDone';
 type Done = Record<string, { ok: number; n: number; ts: number }>;
@@ -40,7 +41,7 @@ export function AnatomyHome() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <PageTitle sub="How Japanese sentences are put together: word order, particles, verb forms, clauses, keigo, and a method for long N3 sentences. Short lessons, each ending with a quick check.">文の仕組み Sentence anatomy</PageTitle>
-      {lessons && <p className="text-sm text-muted">{n} of {lessons.length} lessons checked. Going in order works best: each lesson uses the ones before it. If you passed N4, skim the N5 lessons and do their checks; anything you miss goes to your mistake notebook.</p>}
+      {lessons && <p className="text-sm text-muted">{n} of {lessons.length} lessons checked. Going in order works best: each lesson uses the ones before it. The <Link className="text-accent underline" to="/course">Course</Link> goes one step further and puts each lesson just before the grammar points that use it. If you passed N4, skim the N5 lessons and do their checks; anything you miss goes to your mistake notebook.</p>}
       {!lessons && <p className="text-muted">Loading…</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {lessons?.map((l) => {
@@ -84,6 +85,7 @@ export function AnatomyLessonPage() {
         <div className="space-y-4">{l.b.map((b, i) => <BlockView key={i} b={b} />)}</div>
       </Card>
       <LessonCheck key={l.id} l={l} />
+      <CourseNav brick={`a:${l.id}`} />
       {!!l.see?.length && <SeeAlso ids={l.see} />}
       <ItemNotes itemId={anatomyItemId(l.id)} />
       <div className="flex justify-between gap-2 text-sm">

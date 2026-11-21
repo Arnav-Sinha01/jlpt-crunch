@@ -16,6 +16,7 @@ type NavEntry = { to: string; label: string; icon: string };
 const NAV_GROUPS: { title?: string; items: NavEntry[] }[] = [
   { items: [
     { to: '/', label: 'Today', icon: '今' },
+    { to: '/course', label: 'Course: step by step', icon: '道' },
     { to: '/review', label: 'Review', icon: '復' },
     { to: '/learn', label: 'Learn new', icon: '新' },
   ] },
@@ -29,6 +30,7 @@ const NAV_GROUPS: { title?: string; items: NavEntry[] }[] = [
   ] },
   { title: 'Practice', items: [
     { to: '/practice', label: 'All practice', icon: '練' },
+    { to: '/quiz', label: 'Quiz anything', icon: '問' },
     { to: '/practice/reading', label: 'Reading', icon: '読' },
     { to: '/practice/listening', label: 'Listening', icon: '聴' },
     { to: '/practice/mock', label: 'Mock tests', icon: '模' },

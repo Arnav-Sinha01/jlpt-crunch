@@ -12,6 +12,9 @@ import { useStatusMap } from '../vocab/VocabPages';
 import { Button, Card, LinkButton, PageTitle, Segmented, cx } from '../../components/ui';
 import { GrammarLesson, GrammarPractice, TierBadge, buildPractice, TIER_LABEL } from './GrammarViews';
 import { TIER_HINT } from '../../components/Tier';
+import { STAGES } from '../../course/curriculum';
+import { unitLabel } from '../../course/progress';
+import { CourseNav } from '../course/CoursePages';
 
 type LevelSel = 5 | 4 | 3;
 
@@ -20,6 +23,7 @@ export function GrammarHome() {
   const sm = useStatusMap('grammar');
   const [params, setParams] = useSearchParams();
   const level = (Number(params.get('l')) || 5) as LevelSel;
+  const view = params.get('view') === 'tier' ? 'tier' : 'course';
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<'all' | ItemStatus>('all');
   const counts = useMemo(() => ({ 5: 0, 4: 0, 3: 0, ...Object.fromEntries([5, 4, 3].map((l) => [l, grammar.filter((g) => g.l === l).length])) }), [grammar]) as Record<number, number>;
@@ -38,7 +42,8 @@ export function GrammarHome() {
       <PageTitle sub="Every level gets the same treatment: formation, explanation, memory hook, 4+ examples, pitfalls, comparisons and JLPT-style quizzes." right={<LinkButton to="/learn?track=grammar" variant="primary">Learn new grammar</LinkButton>}>文法 Grammar</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented value={level} onChange={(v) => setParams({ l: String(v) })} options={[5, 4, 3].map((l) => ({ value: l as LevelSel, label: <>N{l} <span className="text-xs opacity-70">{counts[l]}</span></> }))} />
+          <Segmented value={level} onChange={(v) => setParams(view === 'tier' ? { l: String(v), view } : { l: String(v) })} options={[5, 4, 3].map((l) => ({ value: l as LevelSel, label: <>N{l} <span className="text-xs opacity-70">{counts[l]}</span></> }))} />
+          <Segmented value={view} onChange={(v) => setParams(v === 'tier' ? { l: String(level), view: v } : { l: String(level) })} options={[{ value: 'course', label: 'Course order' }, { value: 'tier', label: 'By tier' }]} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search pattern, meaning (romaji ok)" className="jp min-w-0 flex-1 rounded-lg border border-line bg-panel2 px-3 py-1.5 outline-none focus:border-accent" />
           <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} className="rounded-lg border border-line bg-panel2 px-2 py-1.5 text-sm">
             <option value="all">All statuses</option>
@@ -56,7 +61,8 @@ export function GrammarHome() {
         </div>
       </Card>
       {!lv.length && <Card><p className="text-muted">N{level} grammar content is being written; check back after the next update.</p></Card>}
-      {(['S', 'A', 'B'] as const).map((t) => {
+      {view === 'course' && <CourseOrder level={level} list={list} status={(id) => sm?.status(grammarItemId(id)) ?? 'new'} />}
+      {view === 'tier' && (['S', 'A', 'B'] as const).map((t) => {
         const tl = list.filter((g) => g.tier === t);
         if (!tl.length) return null;
         return (
@@ -72,7 +78,29 @@ export function GrammarHome() {
   );
 }
 
-function GrammarRow({ g, status }: { g: GrammarPoint; status: ItemStatus }) {
+/** The level's grammar grouped by course unit, in the order the points build on each other. */
+function CourseOrder({ level, list, status }: { level: LevelSel; list: GrammarPoint[]; status: (id: string) => ItemStatus }) {
+  const byId = new Map(list.map((g) => [g.id, g]));
+  const stage = STAGES.find((s) => s.level === level);
+  if (!stage) return null;
+  return (
+    <>
+      <p className="text-sm text-muted">In the order the <Link className="text-accent underline" to="/course">Course</Link> teaches them: each point after the ones it builds on, with the short sentence lessons in between. <TierBadge t="B" /> points are “if you have time”.</p>
+      {stage.units.map((u) => {
+        const gs = u.bricks.filter((b) => b.startsWith('g:')).map((b) => byId.get(b.slice(2))).filter((g): g is GrammarPoint => !!g);
+        if (!gs.length) return null;
+        return (
+          <div key={u.id}>
+            <h2 className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold"><Link to={`/course/${u.id}`} className="text-accent hover:underline">{unitLabel(u)}: {u.title}</Link><span className="font-normal text-muted">{u.goal}</span></h2>
+            <div className="grid gap-2 md:grid-cols-2">{gs.map((g) => <GrammarRow key={g.id} g={g} status={status(g.id)} tier />)}</div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function GrammarRow({ g, status, tier = false }: { g: GrammarPoint; status: ItemStatus; tier?: boolean }) {
   return (
     <Link to={`/grammar/${g.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5 hover:border-accent">
       <span className={cx('h-8 w-1.5 shrink-0 rounded-full border', STATUS_STYLE[status])} title={STATUS_LABEL[status]} />
@@ -80,6 +108,7 @@ function GrammarRow({ g, status }: { g: GrammarPoint; status: ItemStatus }) {
         <span className="jp block truncate font-medium">{g.p}</span>
         <span className="block truncate text-sm text-muted">{g.m}</span>
       </span>
+      {tier && g.tier !== 'S' && <TierBadge t={g.tier} />}
       <span className="text-xs text-muted">{g.ex.length} ex · {g.q.length} q</span>
     </Link>
   );
@@ -99,7 +128,8 @@ export function GrammarDetail() {
   useEffect(() => { if (g) setItem(grammarItemId(g.id), g.p); return () => setItem(undefined); }, [g, setItem]);
   const items = useMemo(() => (g ? buildPractice([g]) : []), [g, practice]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!g) return <Card><p className="text-muted">Grammar point not found.</p><LinkButton to="/grammar">All grammar</LinkButton></Card>;
-  const same = grammar.filter((x) => x.l === g.l);
+  // course order (rank), so ‹ › step through the points the way they build up
+  const same = grammar.filter((x) => x.l === g.l).sort((a, b) => a.rank - b.rank);
   const idx = same.findIndex((x) => x.id === g.id);
   const prev = same[idx - 1], next = same[idx + 1];
   const card = sm?.card(grammarItemId(g.id));
@@ -113,6 +143,7 @@ export function GrammarDetail() {
           {next && <Link className="text-muted hover:text-ink" to={`/grammar/${next.id}`}><span className="jp">{next.p}</span> ›</Link>}
         </span>
       </div>
+      <CourseNav brick={`g:${g.id}`} />
       <Card>
         <GrammarLesson g={g} />
       </Card>

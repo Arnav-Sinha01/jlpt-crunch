@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { alignFurigana, morae, pitchPattern, PITCH_NAMES, toHira, hasKanji } from '../lang/jp';
+import { alignFurigana, morae, parseMarks, pitchPattern, PITCH_NAMES, toHira, hasKanji } from '../lang/jp';
+import { explainSentence, type Tone } from '../lang/explain';
 import { useSettings } from '../lib/settings';
 import { useHideReading, type FuriMode } from '../lib/known';
 import { playWord, speak } from '../lang/tts';
 import { useData, dataUrl } from '../data/store';
-import type { Sentence, Token, VocabEntry } from '../data/types';
+import type { GrammarPoint, Sentence, Token, VocabEntry } from '../data/types';
 import { POS_LABEL } from '../data/types';
 import { cx } from './ui';
 
@@ -84,6 +85,7 @@ export function SentenceView({ s, highlightWord, showEnglish = false, big = fals
   const hideReading = useHideReading();
   const [en, setEn] = useState(showEnglish);
   const [pick, setPick] = useState<Token | null>(null);
+  const [why, setWhy] = useState(false);
   const hlForms = highlightWord ? new Set([highlightWord.w, highlightWord.r, ...(highlightWord.alt ?? [])].map((x) => x.replace(/[～〜]/g, ''))) : undefined;
   return (
     <div className="rounded-lg border border-line bg-panel2/50 p-3">
@@ -93,10 +95,89 @@ export function SentenceView({ s, highlightWord, showEnglish = false, big = fals
         </div>
         <AudioBtn text={s.j} />
       </div>
-      <button className="mt-1 text-left text-sm text-muted hover:text-ink" onClick={() => setEn((x) => !x)}>{en ? s.e : 'Show translation'}</button>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <button className="text-left text-sm text-muted hover:text-ink" onClick={() => setEn((x) => !x)}>{en ? s.e : 'Show translation'}</button>
+        {s.t.length > 1 && <button className={cx('text-sm hover:underline', why ? 'font-semibold text-accent' : 'text-accent')} onClick={() => setWhy((x) => !x)}>{why ? 'Hide the breakdown' : 'Why? How it’s built'}</button>}
+      </div>
       {pick && <TokenInfo pick={pick} />}
+      {why && <SentenceWhy s={s} onPick={setPick} />}
     </div>
   );
+}
+
+const TONE_STYLE: Record<Tone, string> = {
+  topic: 'border-sky-500/50 bg-sky-500/10', subject: 'border-rose-500/50 bg-rose-500/10', object: 'border-amber-500/50 bg-amber-500/10',
+  place: 'border-emerald-500/50 bg-emerald-500/10', time: 'border-teal-500/50 bg-teal-500/10', link: 'border-violet-500/50 bg-violet-500/10',
+  main: 'border-accent bg-accent/10 ring-1 ring-accent/50', describe: 'border-orange-500/50 bg-orange-500/10', other: 'border-line bg-panel2',
+};
+
+/**
+ * The reasoning behind a sentence: its phrases and what each one does, the verb endings, and the grammar
+ * points it uses (each one opens in place). Worked out automatically, so it is a guide, not gospel.
+ */
+export function SentenceWhy({ s, onPick }: { s: Sentence; onPick?: (t: Token) => void }) {
+  const grammar = useData((d) => d.grammar);
+  const byId = useData((d) => d.grammarById);
+  const x = useMemo(() => explainSentence(s.t, s.j, grammar), [s, grammar]);
+  const points = x.grammar.map((id) => byId.get(id)).filter((g): g is GrammarPoint => !!g).sort((a, b) => b.l - a.l);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="mt-2 space-y-3 rounded-md border border-line bg-panel p-2.5 text-sm">
+      <div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">How it’s built · read the main verb at the end first</div>
+        <div className="flex flex-wrap items-stretch gap-1.5">
+          {x.chunks.map((c, i) => (
+            <div key={i} className={cx('flex flex-col rounded-lg border px-2 py-0.5', TONE_STYLE[c.tone])}>
+              <span className="jp text-lg leading-loose">{c.t.map((t, k) => <TokenView key={k} t={t} onPick={onPick ?? (() => {})} plain />)}</span>
+              {c.label && <span className="max-w-[12rem] text-[11px] leading-tight text-muted">{c.label}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+      {x.forms.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Verb and adjective forms</div>
+          <ul className="space-y-0.5">{x.forms.map((f, i) => <li key={i}><span className="jp text-base">{f.surface}</span> <span className="text-muted">=</span> <span className="jp">{f.base}</span> <span className="text-muted">+</span> {f.parts.join(' + ')}</li>)}</ul>
+        </div>
+      )}
+      {x.notes.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Particles</div>
+          <ul className="space-y-0.5 text-muted">{x.notes.map((n) => <li key={n.key}><Marked text={n.text} /></li>)}</ul>
+        </div>
+      )}
+      {points.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Grammar it uses (spotted automatically)</div>
+          <div className="space-y-1">
+            {points.map((g) => (
+              <div key={g.id} className="rounded-lg border border-line">
+                <button className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-panel2" onClick={() => setOpen((o) => (o === g.id ? null : g.id))}>
+                  <span className="rounded bg-panel2 px-1 text-[11px] font-semibold">N{g.l}</span>
+                  <span className="jp font-medium">{g.p}</span>
+                  <span className="min-w-0 flex-1 truncate text-muted">{g.m}</span>
+                  <span className="text-xs text-muted">{open === g.id ? '▲' : '▼'}</span>
+                </button>
+                {open === g.id && (
+                  <div className="space-y-1.5 border-t border-line px-2 py-2">
+                    <ul className="jp list-disc pl-5">{g.f.map((f, i) => <li key={i}><Marked text={f} /></li>)}</ul>
+                    <p className="leading-relaxed"><Marked text={g.x} /></p>
+                    <p className="rounded bg-accent/10 px-2 py-1 leading-relaxed"><span className="text-xs font-semibold uppercase text-accent">Hook · </span><Marked text={g.h} /></p>
+                    <Link to={`/grammar/${g.id}`} className="text-accent hover:underline">Full lesson, examples and quiz →</Link>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Authored text with {漢字|よみ} furigana marks. */
+function Marked({ text }: { text: string }) {
+  return <>{parseMarks(text).map((m, i) => (m.rt ? <ruby key={i}>{m.text}<rt>{m.rt}</rt></ruby> : <span key={i}>{m.text}</span>))}</>;
 }
 
 /** What a tapped token is: dictionary form, reading, part of speech, and the list words it can be. */

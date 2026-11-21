@@ -15,7 +15,7 @@ import { Toks } from '../practice/VocabMondai';
 
 const KIND_LABEL: Record<string, string> = {
   review: 'SRS review', conjugation: '活用 conjugation', 'mondai-yomi': '漢字読み', 'mondai-hyouki': '表記', 'mondai-bunmyaku': '文脈規定', 'mondai-iikae': '言い換え', 'mondai-youhou': '用法',
-  'grammar-choice': '文法形式', 'grammar-order': '★ order', 'kana-speed': 'kana speed', 'pair-word': 'pair drill', 'pair-kanji': 'pair drill', anatomy: 'anatomy check',
+  'grammar-choice': '文法形式', 'grammar-order': '★ order', 'kana-speed': 'kana speed', 'pair-word': 'pair drill', 'pair-kanji': 'pair drill', anatomy: 'anatomy check', 'quiz-kana': 'kana quiz', 'quiz-meaning': 'word → meaning', 'quiz-word': 'meaning → word', 'quiz-reading': 'reading (typed)', 'quiz-listen': 'listening quiz', 'quiz-kanji': 'meaning → kanji', 'quiz-kanji-meaning': 'kanji → meaning', 'quiz-kanji-reading': 'kanji reading', 'quiz-build': 'sentence building',
   'reading-short': '読解 短文', 'reading-mid': '読解 中文', 'reading-long': '読解 長文', 'reading-info': '情報検索',
   bunsho: '文章の文法',
   'listening-kadai': '聴解 課題理解', 'listening-point': '聴解 ポイント理解', 'listening-gaiyo': '聴解 概要理解', 'listening-hatsuwa': '聴解 発話表現', 'listening-sokuji': '聴解 即時応答',

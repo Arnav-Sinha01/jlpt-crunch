@@ -11,6 +11,7 @@ import { NOTE_COLORS } from '../../components/NoteQuickAdd';
 import { deckCounts } from '../sweep/SweepPage';
 import { LISTENING_TOTAL, PASSAGE_GRAMMAR_TOTAL, READING_TOTAL } from '../../data/practiceCounts';
 import { TodayGoalCard } from '../../game/GameUi';
+import { CourseContinue } from '../course/CoursePages';
 
 export type Area = 'kana' | 'vocab' | 'kanji' | 'grammar' | 'reading' | 'listening';
 export const AREAS: Record<Area, { name: string; jp: string }> = {
@@ -93,6 +94,7 @@ export function TodayPage() {
       </div>
 
       <TodayGoalCard />
+      <CourseContinue compact />
 
       {/* start here */}
       {!s.startHidden && (

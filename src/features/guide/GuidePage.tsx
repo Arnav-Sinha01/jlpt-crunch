@@ -107,18 +107,20 @@ function Start() {
 const MAP: [string, [string, string, string][]][] = [
   ['Daily', [
     ['/', 'Today', 'the plan for today, what matters most, progress'],
+    ['/course', 'Course: step by step', 'everything in the order it builds up: kana → first sentences → N5 → N4 → N3, each unit with a replayable quiz'],
     ['/review', 'Review', 'everything due, all areas mixed'],
-    ['/learn', 'Learn new', 'new items, most important first'],
+    ['/learn', 'Learn new', 'new items: words and kanji most common first, grammar in course order'],
   ]],
   ['Study (learn and look things up)', [
     ['/kana', 'Kana', 'charts, look-alikes, speed drills'],
     ['/vocab', 'Vocabulary', 'every N5–N3 word with audio and examples'],
     ['/kanji', 'Kanji', 'readings, parts, look-alikes'],
     ['/grammar', 'Grammar', 'every point explained, with comparisons'],
-    ['/anatomy', 'How sentences work', 'the mechanics, one short lesson at a time'],
+    ['/anatomy', 'How sentences work', 'the mechanics, one short lesson at a time; any example sentence has a “Why?” breakdown'],
     ['/cheatsheets', 'Cheat sheets', 'one printable page per level'],
   ]],
   ['Practice (exam-style questions)', [
+    ['/quiz', 'Quiz anything', 'replayable quizzes: kana rows, words, kanji, grammar, building sentences'],
     ['/practice/vocab', 'Vocab questions', 'all five 文字・語彙 question types'],
     ['/grammar/practice?l=3', 'Grammar quiz', '文法形式 and ★ ordering'],
     ['/practice/bunsho', 'Passage grammar', '文章の文法: blanks in a text'],

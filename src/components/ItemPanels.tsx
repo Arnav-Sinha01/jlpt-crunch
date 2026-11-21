@@ -171,6 +171,23 @@ export function KanjiInfo({ k, compact = false }: { k: KanjiEntry; compact?: boo
           </div>
         </div>
       )}
+      {!compact && <KanjiSentences words={words} />}
+    </div>
+  );
+}
+
+/** A sentence for each of the kanji's most common words, so its readings are seen in use. */
+function KanjiSentences({ words }: { words: VocabEntry[] }) {
+  const loadSentences = useData((d) => d.loadSentences);
+  const smap = useData((d) => d.sentences);
+  useEffect(() => { void loadSentences(); }, [loadSentences]);
+  const picks = words.filter((v) => v.s?.length).sort((a, b) => b.l - a.l || a.rank - b.rank).slice(0, 3);
+  if (!picks.length) return null;
+  return (
+    <div>
+      <div className="mb-2 text-sm font-semibold">In sentences <span className="font-normal text-muted">· tap “Why?” under one to see how it’s built</span></div>
+      <div className="space-y-2">{picks.map((v) => { const s = smap?.get(v.s![0]); return s ? <SentenceView key={v.id} s={s} highlightWord={v} /> : null; })}</div>
+      {!smap && <div className="text-sm text-muted">Loading examples…</div>}
     </div>
   );
 }

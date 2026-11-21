@@ -33,6 +33,8 @@ import { BunshoHome, BunshoPassage } from './features/grammar/BunshoPages';
 import { MockHome, MockReport, MockRun } from './features/mock/MockPages';
 import { CheatSheetPage } from './features/cheatsheets/CheatSheetPage';
 import { TrophiesPage } from './game/GameUi';
+import { CourseHome, CourseUnitPage } from './features/course/CoursePages';
+import { QuizHome, QuizPlay } from './features/quiz/QuizPages';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -83,6 +85,10 @@ const router = createBrowserRouter([
       { path: 'notes', element: <NotesPage /> },
       { path: 'stats', element: <StatsPage /> },
       { path: 'trophies', element: <TrophiesPage /> },
+      { path: 'course', element: <CourseHome /> },
+      { path: 'course/:id', element: <CourseUnitPage /> },
+      { path: 'quiz', element: <QuizHome /> },
+      { path: 'quiz/play', element: <QuizPlay /> },
       { path: 'guide', element: <GuidePage /> },
       { path: 'settings', element: <SettingsPage /> },
     ],

@@ -25,7 +25,7 @@ export const XP = {
   comboCap: 50,
 } as const;
 
-export type PracticeKind = 'mondai' | 'grammar' | 'conj' | 'pair' | 'anatomy' | 'kana' | 'listen' | 'read' | 'bunsho';
+export type PracticeKind = 'mondai' | 'grammar' | 'conj' | 'pair' | 'anatomy' | 'kana' | 'listen' | 'read' | 'bunsho' | 'quiz';
 
 /** XP for practice: `ok` right out of `n` answered (a passage counts as one unit with several questions). */
 export function practiceXp(kind: PracticeKind, ok: number, n = 1): number {

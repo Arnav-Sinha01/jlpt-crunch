@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type CardRow } from '../../db/db';
-import { resolveItem, itemLabel, type ItemTrack, type StudyRef } from '../../data/store';
+import { resolveItem, itemLabel, useData, type ItemTrack, type StudyRef } from '../../data/store';
+import { KANA_SET_BY_ID, kanaSetItems } from '../../course/curriculum';
+import { brickHref, lessonBefore, loadCourseState, unitBatch, unitById, unitLabel, useCourse } from '../../course/progress';
 import { introduce, nextNewRefs, trackStats } from '../../srs/study';
 import { useSettings } from '../../lib/settings';
 import { useCurrentItem, isTyping } from '../../lib/current';
@@ -27,15 +29,57 @@ export function LearnPage() {
   const [cards, setCards] = useState<CardRow[]>([]);
   const [result, setResult] = useState<SessionResult | null>(null);
   const [override, setOverride] = useState(false);
+  const [needLesson, setNeedLesson] = useState<string | null>(null);
+  const skipped = useRef(new Set<string>());
+  const grammarById = useData((d) => d.grammarById);
+  const anatomy = useData((d) => d.anatomy);
+  const loadAnatomy = useData((d) => d.loadAnatomy);
+  useEffect(() => { void loadAnatomy(); }, [loadAnatomy]);
+  const course = useCourse();
+  // a batch from the Course: a unit's grammar (from a given point), or a kana set
+  const unit = unitById(params.get('unit'));
+  const from = params.get('from') ?? undefined;
+  const kanaSet = params.get('set') ? KANA_SET_BY_ID.get(params.get('set')!) : undefined;
+  const fromCourse = !!(unit || kanaSet);
   const stats = useLiveQuery(() => trackStats(), [stage]);
   const due = useLiveQuery(() => db.cards.where('due').belowOrEqual(Date.now()).count(), [], 0);
   const setItem = useCurrentItem((x) => x.setItem);
   const ts = stats?.find((x) => x.track === track);
 
-  const start = async () => {
-    const r = await nextNewRefs(track, track === 'grammar' ? Math.min(3, s.batchSize) : s.batchSize, levels === 'all' ? undefined : [levels]);
+  const nGrammar = Math.min(3, s.batchSize);
+  const start = async (skipLesson = false, first = false) => {
+    let r: StudyRef[];
+    if (unit && track === 'grammar') {
+      const st = await loadCourseState(grammarById);
+      // after the first batch, carry on from the unit's next point rather than the one tapped
+      r = unitBatch(unit, st, nGrammar, first ? from : undefined).map((id) => { const g = grammarById.get(id)!; return { itemId: `g:${id}`, track: 'grammar' as const, level: g.l, rank: g.rank }; });
+    } else if (kanaSet && track === 'kana') {
+      const [cards, prog] = await Promise.all([db.cards.where('track').equals('kana').primaryKeys(), db.progress.where('track').equals('kana').toArray()]);
+      const started = new Set([...cards.map((id) => String(id).split('#')[0]), ...prog.filter((x) => x.sweep === 'known').map((x) => x.itemId)]);
+      r = kanaSetItems(kanaSet).filter((k) => !started.has(k.id)).slice(0, s.batchSize).map((k, i) => ({ itemId: k.id, track: 'kana' as const, level: 0, rank: i + 1 }));
+    } else {
+      r = await nextNewRefs(track, track === 'grammar' ? nGrammar : s.batchSize, levels === 'all' ? undefined : [levels]);
+      if (track === 'grammar' && r.length) {
+        // the course puts a short sentence lesson before the points that use it
+        const st = await loadCourseState(grammarById);
+        if (skipLesson && needLesson) skipped.current.add(needLesson);
+        // a lesson you chose to skip stays skipped for this visit
+        const need = r.map((x) => { const l = lessonBefore(x.itemId.slice(2), st); return l && !skipped.current.has(l) ? l : undefined; });
+        if (need[0]) { setNeedLesson(need[0]); return; }
+        const cut = need.findIndex((l, i) => i > 0 && l);
+        if (cut > 0) r = r.slice(0, cut);
+      }
+    }
+    setNeedLesson(null);
     setRefs(r); setIdx(0); setStage(r.length ? 'lesson' : 'done'); setResult(null);
   };
+  // “go=1”: arriving from the Course starts the batch straight away
+  const went = useRef(false);
+  useEffect(() => {
+    if (params.get('go') !== '1' || went.current || !grammarById.size) return;
+    went.current = true;
+    void start(false, true);
+  });
   const quiz = async () => { stopAudio(); setCards(await introduce(refs)); setStage('quiz'); };
 
   const cur = refs[idx] ? resolveItem(refs[idx].itemId) : undefined;
@@ -86,11 +130,37 @@ export function LearnPage() {
     <div className="space-y-4">
       {stage === 'done' && result && (
         <SessionSummary r={result}>
-          <Button variant="primary" onClick={start}>Next batch</Button>
+          {fromCourse ? <>
+            {course?.next && <LinkButton variant="primary" to={brickHref(course.next.brick, course)}>Continue the course →</LinkButton>}
+            {unit && <LinkButton to={`/course/${unit.id}`}>Back to the unit</LinkButton>}
+            {!unit && <LinkButton to="/course">Course</LinkButton>}
+          </> : <Button variant="primary" onClick={() => start()}>Next batch</Button>}
           <LinkButton to="/">Today</LinkButton>
         </SessionSummary>
       )}
-      {stage === 'done' && !result && <Card><p className="text-muted">Nothing new left in this selection. 🎉 Try another level or track.</p></Card>}
+      {stage === 'done' && !result && (
+        <Card><p className="text-muted">{fromCourse ? 'Everything in this part of the course is started already. 🎉' : 'Nothing new left in this selection. 🎉 Try another level or track.'}</p>
+          {fromCourse && <div className="mt-3 flex flex-wrap gap-2">{course?.next && <LinkButton size="sm" variant="primary" to={brickHref(course.next.brick, course)}>Continue the course →</LinkButton>}{unit && <LinkButton size="sm" to={`/course/${unit.id}`}>Back to the unit</LinkButton>}</div>}
+        </Card>
+      )}
+      {needLesson && (
+        <Card className="border-accent/60">
+          <p><b>Read this lesson first:</b> “{anatomy?.find((l) => l.id === needLesson)?.title ?? needLesson}”. The next grammar points build on it, and it takes about 5 minutes.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <LinkButton size="sm" variant="primary" to={`/anatomy/${needLesson}`}>Open the lesson</LinkButton>
+            <Button size="sm" onClick={() => start(true)}>Skip it, learn the grammar now</Button>
+          </div>
+        </Card>
+      )}
+      {fromCourse && stage === 'pick' && (
+        <Card className="border-accent/40">
+          <p className="text-sm"><span className="jp text-accent">道</span> From the course: <b>{unit ? `${unitLabel(unit)}: ${unit.title}` : kanaSet!.title}</b>. {unit ? 'The next grammar points of this unit, in order.' : 'The kana of this set you haven’t started yet.'}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => start(false, true)}>Start</Button>
+            <Link to={unit ? `/course/${unit.id}` : '/course'} className="self-center text-sm text-accent hover:underline">Back to the course</Link>
+          </div>
+        </Card>
+      )}
       <PageTitle sub="Each batch is a short lesson followed by your first review. Short-interval cards come back in the same session.">Learn new</PageTitle>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
@@ -103,7 +173,9 @@ export function LearnPage() {
             <Progress value={ts.q.doneNew} max={ts.q.minNew || 1} />
           </div>
         )}
-        <p className="mt-3 text-sm text-muted">Priority order: items you marked “don’t know” in the knowledge check first, then N5 → N4 → N3, and within each level S core → A important → B if you have time. N5/N4 get exactly the same lessons as N3.</p>
+        <p className="mt-3 text-sm text-muted">{track === 'grammar'
+          ? <>Priority order: points you marked “don’t know” first, then N5 → N4 → N3, and within each level in <Link className="text-accent underline" to="/course">course order</Link>, so each point comes after the ones it builds on (B “if you have time” points last). N5/N4 get exactly the same lessons as N3.</>
+          : 'Priority order: items you marked “don’t know” in the knowledge check first, then N5 → N4 → N3, and within each level S core → A important → B if you have time. N5/N4 get exactly the same lessons as N3.'}</p>
         {(() => {
           if (levels !== 'all' || track === 'kana' || !ts) return null;
           // N5/N4 items neither checked nor started: Priority order would teach these as new before any N3 item
@@ -125,7 +197,7 @@ export function LearnPage() {
               <LinkButton to="/review" variant="primary">Clear {due} due reviews first</LinkButton>
               <Button variant="ghost" onClick={() => setOverride(true)}>Learn anyway</Button>
             </>
-          ) : <Button variant="primary" size="lg" onClick={start}>Start a batch of {track === 'grammar' ? Math.min(3, s.batchSize) : s.batchSize}</Button>}
+          ) : <Button variant="primary" size="lg" onClick={() => start()}>Start a batch of {track === 'grammar' ? Math.min(3, s.batchSize) : s.batchSize}</Button>}
           <span className="text-xs text-muted">Batch size and gating are in Settings.</span>
         </div>
       </Card>

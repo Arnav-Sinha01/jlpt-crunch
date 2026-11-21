@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as wanakana from 'wanakana';
 import { db } from '../../db/db';
@@ -10,19 +11,29 @@ import { KanaInfo } from '../../components/ItemPanels';
 import { Button, Card, PageTitle, Segmented, cx } from '../../components/ui';
 import { answered } from '../../game/store';
 import { Loot } from '../../game/GameUi';
+import { QuizBuilder, RecentQuizzes } from '../quiz/QuizPages';
 
-type Tab = 'chart' | 'rules' | 'speed' | 'confuse' | 'listen' | 'katakana';
+type Tab = 'chart' | 'quiz' | 'rules' | 'speed' | 'confuse' | 'listen' | 'katakana';
+const TABS: Tab[] = ['chart', 'quiz', 'rules', 'speed', 'confuse', 'listen', 'katakana'];
 
 export function KanaPage() {
-  const [tab, setTab] = useState<Tab>('chart');
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = TABS.includes(params.get('tab') as Tab) ? (params.get('tab') as Tab) : 'chart';
+  const setTab = (t: Tab) => setParams(t === 'chart' ? {} : { tab: t }, { replace: true });
   return (
     <div className="space-y-4">
       <PageTitle sub="Every exam question starts with reading kana fast and accurately. Get the confusable pairs and katakana loanwords to automatic.">Kana かな</PageTitle>
       <Segmented value={tab} onChange={setTab} options={[
-        { value: 'chart', label: 'Chart' }, { value: 'rules', label: 'Rules' }, { value: 'speed', label: 'Speed drill' },
+        { value: 'chart', label: 'Chart' }, { value: 'quiz', label: 'Quiz' }, { value: 'rules', label: 'Rules' }, { value: 'speed', label: 'Speed drill' },
         { value: 'confuse', label: 'Look-alikes' }, { value: 'listen', label: 'Listening' }, { value: 'katakana', label: 'Katakana words' },
       ]} />
       {tab === 'chart' && <Chart />}
+      {tab === 'quiz' && (
+        <div className="space-y-4">
+          <RecentQuizzes only="kana" title="Your kana quizzes" />
+          <QuizBuilder lockSrc="kana" />
+        </div>
+      )}
       {tab === 'rules' && <Rules />}
       {tab === 'speed' && <SpeedDrill />}
       {tab === 'confuse' && <ConfuseDrill />}

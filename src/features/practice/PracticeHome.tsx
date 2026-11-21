@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { PageTitle } from '../../components/ui';
 
 const LIVE: { to: string; jp: string; title: string; text: string }[] = [
+  { to: '/quiz', jp: '問', title: 'Quiz anything', text: 'Replayable quizzes on whatever you pick: a few kana rows, N5 core words, N4 kanji, grammar, or building sentences from English. Replay the misses until they stick; your recent quizzes are one tap away.' },
   { to: '/practice/mock', jp: '模試', title: 'Mock tests', text: 'Timed N5, N4 and N3 tests in the real format: every section, question type and time limit, with an estimated score per section against the pass line and the 19-point minimums. A 20-minute mini mock for busy days.' },
   { to: '/practice/vocab', jp: '語彙', title: 'Vocab mondai', text: 'All five question types in the JLPT format: 漢字読み, 表記 and 文脈規定 from real sentences, plus 200 hand-written 言い換え and 140 用法 items for N5–N3, with a note on every option.' },
   { to: '/practice/reading', jp: '読解', title: 'Reading', text: 'Original passages in the exam format for N5, N4 and N3: short notes, mid-length essays, long opinion pieces and 情報検索 notices and timetables. Timed to exam pace, tap-to-look-up words, an explanation for every question and a full translation.' },

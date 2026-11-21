@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AnatomyLesson, Bunsho, GrammarPoint, KanjiEntry, ListenItem, Passage, Sentence, VocabEntry, VocabQData } from './types';
 import { KANA, type KanaItem } from './kana';
+import { courseRank } from '../course/curriculum';
 
 const base = import.meta.env.BASE_URL;
 export const dataUrl = (p: string) => `${base}data/${p}`;
@@ -65,6 +66,8 @@ export const useData = create<DataState>((set, get) => ({
       for (const v of vocab) { add(v.w, v); add(v.r, v); v.alt?.forEach((a) => add(a, v)); }
       const kanjiByChar = new Map(kanji.map((k) => [k.c, k]));
       const studyKanji = kanji.filter((k) => k.l >= 3 && k.l <= 5);
+      // grammar is taught in course order: each point after the ones it builds on, B points last in their level
+      for (const g of grammar) g.rank = courseRank(g.id, g.tier, g.rank);
       set({ ready: true, vocab, kanji, studyKanji, vocabById, vocabByForm, kanjiByChar, grammar, grammarById: new Map(grammar.map((g) => [g.id, g])) });
     } catch (e) {
       set({ error: String(e) });
