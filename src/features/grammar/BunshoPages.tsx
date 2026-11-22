@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { tabbedTo } from '../../lib/hotkeys';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
@@ -260,11 +261,18 @@ export function BunshoPassage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
       if (e.key === 'Escape') setTok(null);
+      if (tabbedTo(e.target) && (e.key === 'Enter' || e.key === ' ')) return;
       if (checked && e.key === 'Enter' && nextP) { e.preventDefault(); nav(`/practice/bunsho/${nextP.id}`); }
+      if (!checked && e.key === 'Enter' && p && answered === p.qs.length) { e.preventDefault(); void check(); }
+      // 1–4 fills the first empty blank; change one with a tap or Tab
+      if (!checked && p && /^[1-4]$/.test(e.key)) {
+        const k = Number(e.key) - 1;
+        setPicks((ps) => { const qi = ps.findIndex((x) => x === null); return qi < 0 ? ps : ps.map((x, j) => (j === qi ? k : x)); });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [checked, nextP, nav]);
+  });
 
   if (!list) return <p className="text-muted">Loading passage…</p>;
   if (!p) return <Empty>No passage “{id}”. <Link className="text-accent underline" to="/practice/bunsho">Back to the list</Link></Empty>;
@@ -286,6 +294,7 @@ export function BunshoPassage() {
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" disabled={!answered} onClick={() => void check()}>Check answers</Button>
             <span className="text-sm text-muted">{answered} / {p.qs.length} filled{answered && answered < p.qs.length ? ' (empty blanks count as wrong)' : ''}</span>
+            <span className="text-xs text-muted">Keys: 1–4 fill the next blank · Enter checks</span>
           </div>
         ) : (
           <div className="space-y-3">

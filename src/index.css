@@ -42,6 +42,8 @@
 
 html, body { background: var(--c-bg); color: var(--c-ink); }
 body { margin: 0; -webkit-tap-highlight-color: transparent; }
+/* keyboard focus (Tab) is always visible; mouse and touch focus stay quiet */
+:where(button, a, summary, [role=button], select, input[type=checkbox], input[type=radio]):focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 
 .jp { font-family: var(--jp-font); font-feature-settings: "palt" 0; }
 ruby { ruby-align: center; }

@@ -290,7 +290,14 @@ function Strategy() {
 function Keys() {
   const rows: [string, string][] = [
     ['Ctrl K or /', 'Search everything'], ['N', 'New sticky note (attaches to the item on screen)'], ['Space / Enter', 'Reveal answer · then grade Good'],
-    ['1 2 3 4', 'Again / Hard / Good / Easy · in questions and mocks: choose that option'], ['← / →', 'Mock test: previous / next question'], ['R', 'Replay word audio'], ['→ / K', 'Knowledge check: know it'], ['← / D', 'Knowledge check: don’t know'], ['Z', 'Knowledge check: undo'],
+    ['1 2 3 4', 'Again / Hard / Good / Easy · in questions and mocks: choose that option (the numbers are on the buttons)'],
+    ['Enter / Space / →', 'Next question, once you’ve answered'], ['R', 'Play the sound again (words, kana, listening questions, listening: from the start)'],
+    ['Esc', 'I don’t know: show the answer (typed answers, review questions) · sentence building: clear'],
+    ['1–9, 0', 'Sentence building: place that piece · Backspace takes the last one back · O = my order also works'],
+    ['1 2 3 (results)', 'Replay the misses / replay all / new questions'],
+    ['1–4 in passages', 'Reading, 文章の文法 and mock passages: answers the next unanswered question · Enter checks'],
+    ['Tab', 'Move between any buttons; Enter or Space presses the one with the red ring'],
+    ['← / →', 'Mock test: previous / next question · lessons: back / next'], ['→ / K', 'Knowledge check: know it'], ['← / D', 'Knowledge check: don’t know'], ['Z', 'Knowledge check: undo'],
   ];
   return <Card><table className="w-full text-sm"><tbody>{rows.map(([k, d]) => <tr key={k} className="border-b border-line last:border-0"><td className="py-2 pr-4"><Kbd>{k}</Kbd></td><td>{d}</td></tr>)}</tbody></table></Card>;
 }

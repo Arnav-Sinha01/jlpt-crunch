@@ -6,6 +6,7 @@ import { recordReview } from '../../srs/study';
 import { fmtInterval, previewIntervals, Rating, type Grade } from '../../srs/scheduler';
 import { useSettings } from '../../lib/settings';
 import { useCurrentItem, isTyping } from '../../lib/current';
+import { tabbedTo } from '../../lib/hotkeys';
 import { hasKanji, readingMatches } from '../../lang/jp';
 import { playWord, speak, stopAudio } from '../../lang/tts';
 import { SentenceView, WordHead } from '../../components/jp';
@@ -81,11 +82,14 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) && !(e.key === 'Enter')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!revealed && mode !== 'quiz' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); return; }
+      if (isTyping(e)) return;
+      if ((e.key === 'r' || e.key === 'R') && item?.track === 'vocab') { e.preventDefault(); void playWord(item.v.w, item.v.r); return; }
+      if ((e.key === 'r' || e.key === 'R') && item?.track === 'kana') { e.preventDefault(); void speak(item.kana.ch); return; }
+      if (!revealed && mode === 'quiz' && e.key === 'Escape') { e.preventDefault(); reveal(); return; }
+      if (!revealed && mode !== 'quiz' && (e.key === ' ' || e.key === 'Enter') && !tabbedTo(e.target)) { e.preventDefault(); reveal(); return; }
       if (revealed) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void gradeCard(verdict === false ? Rating.Again : Rating.Good); }
+        if ((e.key === 'Enter' || e.key === ' ') && !tabbedTo(e.target)) { e.preventDefault(); void gradeCard(verdict === false ? Rating.Again : Rating.Good); }
         if (['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); void gradeCard(Number(e.key) as Grade); }
-        if (e.key === 'r' && item?.track === 'vocab') void playWord(item.v.w, item.v.r);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -113,7 +117,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
           ? <GrammarFront g={item.g} p={gp} key={`${cur.id}-${cur.reps}`} onAnswer={(ok, chosen) => { if (revealed) return; setVerdict(ok); setTyped(chosen); setRevealed(true); checked(ok); }} />
           : <Front item={item} />}
         {!revealed && mode === 'quiz' && (
-          <div className="mt-6 flex justify-center"><Button variant="ghost" onClick={reveal}>I don't know: show me</Button></div>
+          <div className="mt-6 flex justify-center"><Button variant="ghost" onClick={reveal}>I don't know: show me <Kbd>Esc</Kbd></Button></div>
         )}
         {!revealed && mode !== 'quiz' && (
           <div className="mt-6 flex flex-col items-center gap-3">

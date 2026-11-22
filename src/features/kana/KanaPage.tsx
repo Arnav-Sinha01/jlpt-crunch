@@ -8,7 +8,8 @@ import { useData } from '../../data/store';
 import { statusOf, STATUS_STYLE } from '../../srs/study';
 import { speak } from '../../lang/tts';
 import { KanaInfo } from '../../components/ItemPanels';
-import { Button, Card, PageTitle, Segmented, cx } from '../../components/ui';
+import { Button, Card, Kbd, PageTitle, Segmented, cx } from '../../components/ui';
+import { releaseFocus, useHotkeys } from '../../lib/hotkeys';
 import { answered } from '../../game/store';
 import { Loot } from '../../game/GameUi';
 import { QuizBuilder, RecentQuizzes } from '../quiz/QuizPages';
@@ -164,23 +165,30 @@ function SpeedDrill() {
 }
 
 function ConfuseDrill() {
-  const [q, setQ] = useState<{ set: typeof CONFUSABLE_SETS[number]; target: string } | null>(null);
+  // the order is fixed per question, so the number keys always match what's on screen
+  const [q, setQ] = useState<{ set: typeof CONFUSABLE_SETS[number]; target: string; order: string[] } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState({ ok: 0, n: 0 });
-  const next = () => { const set = CONFUSABLE_SETS[Math.floor(Math.random() * CONFUSABLE_SETS.length)]; setQ({ set, target: set.chars[Math.floor(Math.random() * set.chars.length)] }); setPicked(null); };
+  const next = () => { const set = CONFUSABLE_SETS[Math.floor(Math.random() * CONFUSABLE_SETS.length)]; setQ({ set, target: set.chars[Math.floor(Math.random() * set.chars.length)], order: [...set.chars].sort(() => Math.random() - 0.5) }); setPicked(null); };
   useEffect(next, []);
+  const pick = (c: string) => { if (!q || picked) return; releaseFocus(); setPicked(c); setScore((s) => ({ ok: s.ok + (c === q.target ? 1 : 0), n: s.n + 1 })); void speak(q.target); };
+  useHotkeys(!q ? {} : picked
+    ? { Enter: next, ' ': next, ArrowRight: next, r: () => void speak(q.target) }
+    : Object.fromEntries(q.order.map((c, k) => [String(k + 1), () => pick(c)])));
   if (!q) return null;
   const rom = (c: string) => KANA_BY_ID.get(`kana:${c}`)?.romaji[0] ?? c;
-  const pick = (c: string) => { if (picked) return; setPicked(c); setScore((s) => ({ ok: s.ok + (c === q.target ? 1 : 0), n: s.n + 1 })); void speak(q.target); };
   return (
     <Card>
       <div className="text-center text-sm text-muted">Which one is “<span className="font-mono font-semibold text-ink">{rom(q.target)}</span>”? · {score.ok}/{score.n}</div>
       <div className="mt-6 flex justify-center gap-3">
-        {[...q.set.chars].sort(() => Math.random() - 0.5).map((c) => (
-          <button key={c} onClick={() => pick(c)} className={cx('jp h-24 w-24 rounded-xl border text-6xl transition', !picked ? 'border-line hover:border-accent' : c === q.target ? 'border-emerald-500 bg-emerald-500/15' : c === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-50')}>{c}</button>
+        {q.order.map((c, k) => (
+          <button key={c} onClick={() => pick(c)} className={cx('jp relative h-24 w-24 rounded-xl border text-6xl transition', !picked ? 'border-line hover:border-accent' : c === q.target ? 'border-emerald-500 bg-emerald-500/15' : c === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-50')}>
+            <span className="absolute left-2 top-1 font-mono text-[11px] text-muted">{k + 1}</span>{c}
+          </button>
         ))}
       </div>
-      {picked && <div className="mt-4 text-center"><p className="text-sm">{q.set.tip}</p><Button className="mt-3" variant="primary" onClick={next}>Next</Button></div>}
+      {picked && <div className="mt-4 text-center"><p className="text-sm">{q.set.tip}</p><Button className="mt-3" variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>}
+      {!picked && <p className="mt-4 text-center text-xs text-muted">Keys: {q.order.map((_, k) => k + 1).join(' ')} to pick</p>}
     </Card>
   );
 }
@@ -198,18 +206,26 @@ function ListenDrill() {
     setQ({ target, opts }); setPicked(null); void speak(target.ch);
   };
   useEffect(next, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const choose = (k: KanaItem) => { if (picked || !q) return; releaseFocus(); setPicked(k.id); setScore((s) => ({ ok: s.ok + (k.id === q.target.id ? 1 : 0), n: s.n + 1 })); };
+  useHotkeys(!q ? {} : {
+    r: () => void speak(q.target.ch),
+    ...(picked ? { Enter: next, ' ': next, ArrowRight: next } : Object.fromEntries(q.opts.map((k, i) => [String(i + 1), () => choose(k)]))),
+  });
   if (!q) return null;
   return (
     <Card>
       <div className="text-center text-sm text-muted">Listen and pick the kana · {score.ok}/{score.n}</div>
-      <div className="mt-4 flex justify-center"><Button size="lg" onClick={() => speak(q.target.ch)}>🔊 Play again</Button></div>
+      <div className="mt-4 flex justify-center"><Button size="lg" onClick={() => speak(q.target.ch)}>🔊 Play again <Kbd>R</Kbd></Button></div>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {q.opts.map((k) => (
-          <button key={k.id} onClick={() => { if (picked) return; setPicked(k.id); setScore((s) => ({ ok: s.ok + (k.id === q.target.id ? 1 : 0), n: s.n + 1 })); }}
-            className={cx('jp rounded-xl border py-4 text-5xl', !picked ? 'border-line hover:border-accent' : k.id === q.target.id ? 'border-emerald-500 bg-emerald-500/15' : k.id === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-50')}>{k.ch}</button>
+        {q.opts.map((k, i) => (
+          <button key={k.id} onClick={() => choose(k)}
+            className={cx('jp relative rounded-xl border py-4 text-5xl', !picked ? 'border-line hover:border-accent' : k.id === q.target.id ? 'border-emerald-500 bg-emerald-500/15' : k.id === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-50')}>
+            <span className="absolute left-2 top-1 font-mono text-[11px] text-muted">{i + 1}</span>{k.ch}
+          </button>
         ))}
       </div>
-      {picked && <div className="mt-4 text-center"><Button variant="primary" onClick={next}>Next</Button></div>}
+      {picked && <div className="mt-4 text-center"><Button variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>}
+      {!picked && <p className="mt-4 text-center text-xs text-muted">Keys: 1–{q.opts.length} pick · R plays it again</p>}
     </Card>
   );
 }
@@ -223,6 +239,7 @@ function KatakanaWords() {
   const [score, setScore] = useState({ ok: 0, n: 0 });
   const next = () => { setCur(words[Math.floor(Math.random() * words.length)]); setVal(''); setShown(false); };
   useEffect(() => { if (words.length) next(); }, [words.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useHotkeys({ Enter: next, ' ': next, ArrowRight: next, r: () => { if (cur) void speak(cur.w); } }, shown);
   if (!cur) return <Card><p className="text-muted">Loading…</p></Card>;
   const ok = wanakana.toKatakana(val.trim().toLowerCase().replace(/-/g, 'ー')) === cur.w || wanakana.toHiragana(val.trim()) === wanakana.toHiragana(cur.w);
   const check = () => { setShown(true); setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 })); void speak(cur.w); };
@@ -240,7 +257,7 @@ function KatakanaWords() {
         <div className="mt-6 text-center">
           <div className={cx('font-semibold', ok ? 'text-emerald-600' : 'text-rose-600')}>{ok ? 'Correct ✓' : `It reads ${wanakana.toRomaji(cur.w)}`}</div>
           <div className="mt-1 text-lg">{cur.m}</div>
-          <Button className="mt-3" variant="primary" onClick={next}>Next</Button>
+          <div className="mt-3 flex justify-center gap-2"><Button onClick={() => speak(cur.w)}>🔊 <Kbd>R</Kbd></Button><Button variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>
         </div>
       )}
     </Card>

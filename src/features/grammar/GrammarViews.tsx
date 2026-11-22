@@ -5,6 +5,7 @@ import { grammarItemId, useData } from '../../data/store';
 import { db } from '../../db/db';
 import { useSettings } from '../../lib/settings';
 import { isTyping } from '../../lib/current';
+import { useHotkeys } from '../../lib/hotkeys';
 import { useHideReading, type FuriMode } from '../../lib/known';
 import { parseMarks, stripMarks } from '../../lang/jp';
 import { SentenceView } from '../../components/jp';
@@ -267,12 +268,12 @@ export function GrammarPractice({ items, onExit, showPoint = true }: { items: Pr
   useEffect(() => { setList(items); setI(0); setLog([]); setAnswer(null); }, [items]);
   const cur = list[i];
   const next = () => { setAnswer(null); setI((x) => x + 1); };
-  useEffect(() => {
-    if (!answer) return;
-    const on = (e: KeyboardEvent) => { if (isTyping(e)) return; if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, [answer]);
+  const wrongNow = log.filter((x) => !x.ok);
+  const retry = () => { setList(wrongNow.map((w) => w.it)); setI(0); setLog([]); setRound((r) => r + 1); };
+  const reshuffle = () => { setList(buildPractice([...new Set(items.map((x) => x.g))], items.length)); setI(0); setLog([]); setRound(0); };
+  useHotkeys(cur
+    ? { Enter: answer && next, ' ': answer && next, ArrowRight: answer && next }
+    : { Enter: wrongNow.length ? retry : reshuffle, '1': wrongNow.length > 0 && retry, '2': reshuffle });
 
   const onAnswer = (ok: boolean, chosen: string) => {
     setAnswer({ ok, chosen });
@@ -304,8 +305,8 @@ export function GrammarPractice({ items, onExit, showPoint = true }: { items: Pr
           </div>
         )}
         <div className="flex flex-wrap justify-center gap-2">
-          {wrong.length > 0 && <Button variant="primary" onClick={() => { setList(wrong.map((w) => w.it)); setI(0); setLog([]); setRound((r) => r + 1); }}>Retry the {wrong.length} I missed</Button>}
-          <Button onClick={() => { setList(buildPractice([...new Set(items.map((x) => x.g))], items.length)); setI(0); setLog([]); setRound(0); }}>New shuffle</Button>
+          {wrong.length > 0 && <Button variant="primary" onClick={retry}>Retry the {wrong.length} I missed <Kbd>1</Kbd></Button>}
+          <Button onClick={reshuffle}>New shuffle <Kbd>2</Kbd></Button>
           {onExit && <Button variant="ghost" onClick={onExit}>Close</Button>}
         </div>
       </div>

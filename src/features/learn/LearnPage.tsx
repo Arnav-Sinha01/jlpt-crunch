@@ -107,6 +107,7 @@ export function LearnPage() {
       if (isTyping(e)) return;
       if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (idx < refs.length - 1) setIdx(idx + 1); else void quiz(); }
       if (e.key === 'ArrowLeft') setIdx(Math.max(0, idx - 1));
+      if ((e.key === 'r' || e.key === 'R') && cur && !e.ctrlKey && !e.metaKey) { if (cur.track === 'vocab') void playWord(cur.v.w, cur.v.r); else if (cur.track === 'kana') void speak(cur.kana.ch); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -129,7 +130,7 @@ export function LearnPage() {
           </div>
         )}
         <div className="mt-5 flex justify-between">
-          <Button onClick={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0}>← Back</Button>
+          <Button onClick={() => setIdx(Math.max(0, idx - 1))} disabled={idx === 0}>Back <Kbd>←</Kbd></Button>
           {idx < refs.length - 1 ? <Button variant="primary" onClick={() => setIdx(idx + 1)}>Next <Kbd>→</Kbd></Button> : <Button variant="primary" onClick={quiz}>Quiz me on these {refs.length} <Kbd>Enter</Kbd></Button>}
         </div>
       </Card>

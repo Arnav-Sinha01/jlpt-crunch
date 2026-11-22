@@ -16,7 +16,7 @@ import { TIERS, TIER_LABEL, rankTier, type Tier } from '../../components/Tier';
 import { Marked, QuizItem } from '../grammar/GrammarViews';
 import { answered } from '../../game/store';
 import { Loot } from '../../game/GameUi';
-import { isTyping } from '../../lib/current';
+import { releaseFocus, useHotkeys, type Hotkeys } from '../../lib/hotkeys';
 import { dayKey } from '../../lib/dates';
 
 // ------------------------------------------------------------------ quiz settings ⇄ URL
@@ -322,12 +322,6 @@ export function QuizRunner({ qs, onFinish, onceKey, onNew, after }: { qs: FreeQ[
   useEffect(() => { setList(qs); setI(0); setLog([]); setRes(null); setRound(0); }, [qs]);
   const cur = listQ[i];
   const next = () => { stopAudio(); setRes(null); setI((x) => x + 1); };
-  useEffect(() => {
-    if (!res) return;
-    const on = (e: KeyboardEvent) => { if (isTyping(e)) return; if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, [res]);
   const result = (ok: boolean, chosen: string, o: { override?: boolean } = {}) => {
     if (!cur) return;
     const row = { q: cur, ok, chosen };
@@ -345,9 +339,18 @@ export function QuizRunner({ qs, onFinish, onceKey, onNew, after }: { qs: FreeQ[
     onFinish?.(summary);
   });
   const restart = (l: FreeQ[], r: number) => { setList(l); setI(0); setLog([]); setRes(null); setRound(r); reported.current = -1; };
+  const missed = log.filter((x) => !x.ok);
+  const replayMissed = () => restart(shuffle(missed.map((x) => x.q)), round + 1);
+  const replayAll = () => restart(shuffle(log.map((x) => x.q)), round + 1);
+  useHotkeys(cur ? {
+    r: () => replayQ(cur, !!res),
+    Enter: res && next, ' ': res && next, ArrowRight: res && next,
+  } : {
+    Enter: missed.length ? replayMissed : replayAll,
+    '1': missed.length > 0 && replayMissed, '2': replayAll, '3': onNew,
+  });
 
   if (!cur) {
-    const missed = log.filter((x) => !x.ok);
     const pct = Math.round((right / (log.length || 1)) * 100);
     return (
       <div className="space-y-4">
@@ -358,10 +361,11 @@ export function QuizRunner({ qs, onFinish, onceKey, onNew, after }: { qs: FreeQ[
         </div>
         {log.length >= 10 && <Loot once={onceKey ? `quiz:${onceKey}:${dayKey()}` : undefined} />}
         <div className="flex flex-wrap justify-center gap-2">
-          {missed.length > 0 && <Button variant="primary" onClick={() => restart(shuffle(missed.map((x) => x.q)), round + 1)}>↻ Replay the {missed.length} I missed</Button>}
-          <Button variant={missed.length ? 'secondary' : 'primary'} onClick={() => restart(shuffle(log.map((x) => x.q)), round + 1)}>↻ Replay all {log.length}</Button>
-          {onNew && <Button onClick={onNew}>New questions</Button>}
+          {missed.length > 0 && <Button variant="primary" onClick={replayMissed}>↻ Replay the {missed.length} I missed <Kbd>1</Kbd></Button>}
+          <Button variant={missed.length ? 'secondary' : 'primary'} onClick={replayAll}>↻ Replay all {log.length} <Kbd>2</Kbd></Button>
+          {onNew && <Button onClick={onNew}>New questions <Kbd>3</Kbd></Button>}
         </div>
+        <p className="text-center text-xs text-muted">Enter = {missed.length ? 'replay the misses' : 'replay all'}</p>
         {after?.(summary)}
         {missed.length > 0 && (
           <div className="space-y-1.5">
@@ -398,6 +402,14 @@ export function QuizRunner({ qs, onFinish, onceKey, onNew, after }: { qs: FreeQ[
 }
 
 function sayIt(s: { text?: string; w?: string; r?: string }) { if (s.w && s.r) void playWord(s.w, s.r); else if (s.text) void speak(s.text); }
+/** R: the question's own sound if it has one, otherwise (once answered) the word in the feedback. */
+function replayQ(q: FreeQ, answered: boolean) {
+  if ((q.k === 'mc' || q.k === 'type') && q.p.say) return sayIt(q.p.say);
+  const i = q.info;
+  if (!answered || !i?.w) return;
+  if (q.track === 'vocab') void playWord(i.w, i.r ?? i.w);
+  else if (q.track === 'kana') void speak(i.w);
+}
 
 function Feedback({ q, ok }: { q: FreeQ; ok: boolean }) {
   const i = q.info;
@@ -414,7 +426,7 @@ function Feedback({ q, ok }: { q: FreeQ; ok: boolean }) {
         <div><span className="jp text-lg font-medium">{i.w}</span>{i.r && i.r !== i.w && <span className="jp ml-2 text-muted">{i.r}</span>}{i.m && <span className="ml-2">= {i.m}</span>}</div>
         {i.note && <div className="jp text-muted">{i.note}</div>}
       </div>
-      {(q.track === 'vocab' || q.track === 'kana') && i.w && <button className="text-lg" title="Play" onClick={() => (q.track === 'vocab' ? void playWord(i.w!, i.r ?? i.w!) : void speak(i.w!))}>🔊</button>}
+      {(q.track === 'vocab' || q.track === 'kana') && i.w && <button className="text-lg" title="Play (R)" aria-label="Play" onClick={() => (q.track === 'vocab' ? void playWord(i.w!, i.r ?? i.w!) : void speak(i.w!))}>🔊</button>}
       {i.link && <Link to={i.link} className="text-sm text-accent hover:underline">Open</Link>}
     </div>
   );
@@ -437,29 +449,24 @@ function Prompt({ p }: { p: Extract<FreeQ, { k: 'mc' }>['p'] }) {
       <div className="text-sm text-muted">{p.label}</div>
       {p.jp && <div className={cx('jp mt-2', p.size === 'xl' ? 'text-7xl sm:text-8xl' : 'text-4xl sm:text-5xl')}>{p.jp}</div>}
       {!p.jp && p.en && <div className={cx('mt-2 font-semibold', p.size === 'xl' ? 'font-mono text-5xl' : 'text-2xl')}>{p.en}</div>}
-      {p.say && <div className="mt-3"><Button size="lg" onClick={() => sayIt(p.say!)}>🔊 Play again</Button></div>}
+      {p.say && <div className="mt-3"><Button size="lg" onClick={() => sayIt(p.say!)}>🔊 Play again <Kbd>R</Kbd></Button></div>}
     </div>
   );
 }
 
 function McView({ q, onResult }: { q: Extract<FreeQ, { k: 'mc' }>; onResult: OnResult }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const choose = (k: number) => { if (picked !== null) return; setPicked(k); onResult(k === q.a, q.opts[k].text); };
-  useEffect(() => {
-    if (picked !== null) return;
-    const on = (e: KeyboardEvent) => { if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return; const n = Number(e.key); if (n >= 1 && n <= q.opts.length) { e.preventDefault(); choose(n - 1); } };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  });
+  const choose = (k: number) => { if (picked !== null) return; releaseFocus(); setPicked(k); onResult(k === q.a, q.opts[k].text); };
+  useHotkeys(Object.fromEntries(q.opts.map((_, k) => [String(k + 1), () => choose(k)])), picked === null);
   const big = q.opts.every((o) => o.jp && o.text.length <= 3);
   return (
     <div>
       <Prompt p={q.p} />
       <div className={cx('mt-6 grid gap-2', big ? 'grid-cols-2 sm:grid-cols-4' : 'sm:grid-cols-2')}>
         {q.opts.map((o, k) => (
-          <button key={k} onClick={() => choose(k)} className={cx('flex items-center gap-3 rounded-xl border px-3 text-left transition', big ? 'justify-center py-4' : 'py-3',
+          <button key={k} onClick={() => choose(k)} className={cx('relative flex items-center gap-3 rounded-xl border px-3 text-left transition', big ? 'justify-center py-4' : 'py-3',
             picked === null ? 'border-line hover:border-accent' : k === q.a ? 'border-emerald-500 bg-emerald-500/15' : k === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-60')}>
-            {!big && <Kbd>{k + 1}</Kbd>}
+            {big ? <span className="absolute left-2 top-1 font-mono text-[11px] text-muted">{k + 1}</span> : <Kbd>{k + 1}</Kbd>}
             <span className="min-w-0">
               <span className={cx(o.jp && 'jp', big ? 'text-4xl' : o.jp ? 'text-xl' : 'text-sm sm:text-base')}>{o.text}</span>
               {picked !== null && o.why && k !== q.a && <span className="jp block text-xs text-muted">{o.why}</span>}
@@ -490,21 +497,22 @@ function TypeView({ q, onResult }: { q: Extract<FreeQ, { k: 'type' }>; onResult:
       <Prompt p={q.p} />
       <div className="mt-6 flex flex-col items-center gap-2">
         <input ref={ref} value={val} readOnly={res !== null} onChange={(e) => setVal(q.ime === 'kana' ? wanakana.toHiragana(e.target.value, { IMEMode: true }) : e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && res === null) { e.preventDefault(); e.stopPropagation(); submit(); } }}
+          onKeyDown={(e) => { if (res !== null) return; if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); submit(true); } }}
           autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder={q.ime === 'kana' ? 'type in romaji → かな' : 'romaji'}
           className={cx('w-64 max-w-full rounded-xl border bg-panel2 px-4 py-3 text-center text-2xl outline-none', q.ime === 'kana' ? 'jp' : 'font-mono',
             res === null ? 'border-line focus:border-accent' : res ? 'border-emerald-500' : 'border-rose-500')} />
         {res === null ? (
-          <div className="flex gap-2"><Button variant="primary" onClick={() => submit()}>Check <Kbd>Enter</Kbd></Button><Button variant="ghost" onClick={() => submit(true)}>I don’t know</Button></div>
+          <div className="flex gap-2"><Button variant="primary" onClick={() => submit()}>Check <Kbd>Enter</Kbd></Button><Button variant="ghost" onClick={() => submit(true)}>I don’t know <Kbd>Esc</Kbd></Button></div>
         ) : !res && <div className="jp text-lg">Answer: <b>{q.answer}</b></div>}
       </div>
     </div>
   );
 }
 
-function Tile({ c, onClick, dim }: { c: Token[]; onClick?: () => void; dim?: boolean }) {
+function Tile({ c, onClick, dim, n }: { c: Token[]; onClick?: () => void; dim?: boolean; n?: number }) {
   return (
-    <button onClick={onClick} disabled={!onClick} className={cx('rounded-lg border px-2.5 py-1 text-xl leading-loose transition', dim ? 'border-dashed border-line text-transparent' : 'border-line bg-panel2 hover:border-accent')}>
+    <button onClick={onClick} disabled={!onClick} className={cx('relative rounded-lg border px-2.5 py-1 text-xl leading-loose transition', dim ? 'border-dashed border-line text-transparent' : 'border-line bg-panel2 hover:border-accent')}>
+      {n !== undefined && !dim && <span className="absolute left-1 top-0 font-mono text-[10px] leading-tight text-muted">{n % 10}</span>}
       <span className={cx(dim && 'invisible')}>{c.map((t, i) => <Furi key={i} w={t[0]} r={t[2]} />)}</span>
     </button>
   );
@@ -520,20 +528,22 @@ function BuildView({ q, onResult }: { q: Extract<FreeQ, { k: 'build' }>; onResul
   };
   const chosen = () => picked.map((i) => q.chunks[i].map((t) => t[0]).join('')).join(' ');
   const settle = (ok: boolean) => { setState('done'); onResult(ok, chosen(), { override: ok }); };
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if (isTyping(e)) return;
-      if (state === 'build' && e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); check(); }
-      else if (state === 'build' && e.key === 'Backspace') { e.preventDefault(); setPicked((p) => p.slice(0, -1)); }
-      else if (state === 'wrong' && e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); settle(false); }
-    };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  });
+  const add = (x: number) => setPicked((p) => (p.includes(x) ? p : [...p, x]));
+  const keys: Hotkeys = {};
+  if (state === 'build') {
+    q.order.slice(0, 10).forEach((x, k) => { keys[String((k + 1) % 10)] = () => add(x); });
+    keys.Enter = check;
+    keys.Backspace = () => setPicked((p) => p.slice(0, -1));
+    keys.Escape = () => setPicked([]);
+  } else if (state === 'wrong') {
+    keys.Enter = () => settle(false);
+    keys.o = () => settle(true);
+  }
+  useHotkeys(keys);
   return (
     <div>
       <div className="text-center">
-        <div className="text-sm text-muted">Build the sentence: tap the pieces in order</div>
+        <div className="text-sm text-muted">Build the sentence: tap the pieces in order (or press their numbers)</div>
         <div className="mt-2 text-xl font-semibold">{q.en}</div>
       </div>
       <div className={cx('mt-5 flex min-h-[3.5rem] flex-wrap items-center gap-1.5 rounded-xl border-2 border-dashed p-2', state === 'build' ? 'border-line' : state === 'wrong' ? 'border-rose-500' : 'border-emerald-500')}>
@@ -541,12 +551,12 @@ function BuildView({ q, onResult }: { q: Extract<FreeQ, { k: 'build' }>; onResul
         {!picked.length && <span className="px-2 text-sm text-muted">Your sentence goes here</span>}
       </div>
       <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-        {q.order.map((x) => (picked.includes(x) ? <Tile key={x} c={q.chunks[x]} dim /> : <Tile key={x} c={q.chunks[x]} onClick={state === 'build' ? () => setPicked((p) => [...p, x]) : undefined} />))}
+        {q.order.map((x, k) => (picked.includes(x) ? <Tile key={x} c={q.chunks[x]} dim /> : <Tile key={x} c={q.chunks[x]} n={state === 'build' && k < 10 ? k + 1 : undefined} onClick={state === 'build' ? () => add(x) : undefined} />))}
       </div>
       {state === 'build' && (
         <div className="mt-4 flex justify-center gap-2">
           <Button variant="primary" disabled={!all} onClick={check}>Check <Kbd>Enter</Kbd></Button>
-          {picked.length > 0 && <Button variant="ghost" onClick={() => setPicked([])}>Clear</Button>}
+          {picked.length > 0 && <Button variant="ghost" onClick={() => setPicked([])}>Clear <Kbd>Esc</Kbd></Button>}
         </div>
       )}
       {state !== 'build' && (
@@ -557,12 +567,12 @@ function BuildView({ q, onResult }: { q: Extract<FreeQ, { k: 'build' }>; onResul
           {state === 'wrong' && (
             <div className="flex flex-wrap gap-2 pt-1">
               <Button variant="primary" onClick={() => settle(false)}>Got it <Kbd>Enter</Kbd></Button>
-              <Button onClick={() => settle(true)}>My order also works</Button>
+              <Button onClick={() => settle(true)}>My order also works <Kbd>O</Kbd></Button>
             </div>
           )}
         </div>
       )}
-      <p className="mt-3 text-center text-xs text-muted">Tap a placed piece to take it back. Backspace removes the last one, Enter checks.</p>
+      <p className="mt-3 text-center text-xs text-muted">Tap a placed piece to take it back. Keys: the numbers place pieces, Backspace takes the last one back, Esc clears, Enter checks.</p>
     </div>
   );
 }

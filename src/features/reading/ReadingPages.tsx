@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { tabbedTo } from '../../lib/hotkeys';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
@@ -213,13 +214,18 @@ export function ReadingPassage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
       if (e.key === 'Escape') setTok(null);
+      if (tabbedTo(e.target) && (e.key === 'Enter' || e.key === ' ')) return;
       if (checked && e.key === 'Enter' && nextP) { e.preventDefault(); nav(`/practice/reading/${nextP.id}`); }
-      // single-question passages: 1–4 picks the answer
-      if (!checked && p?.qs.length === 1 && /^[1-4]$/.test(e.key)) setPicks([Number(e.key) - 1]);
+      if (!checked && e.key === 'Enter' && p && answered === p.qs.length) { e.preventDefault(); void check(); }
+      // 1–4 answers the first unanswered question (the only one, in a one-question passage); change answers with a tap or Tab
+      if (!checked && p && /^[1-4]$/.test(e.key)) {
+        const k = Number(e.key) - 1;
+        setPicks((ps) => { const qi = ps.length === 1 ? 0 : ps.findIndex((x) => x === null); return qi < 0 ? ps : ps.map((x, j) => (j === qi ? k : x)); });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [checked, nextP, nav, p]);
+  });
 
   if (!list) return <p className="text-muted">Loading passage…</p>;
   if (!p) return <Empty>No passage “{id}”. <Link className="text-accent underline" to="/practice/reading">Back to the list</Link></Empty>;
@@ -294,6 +300,7 @@ export function ReadingPassage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="primary" disabled={!answered} onClick={() => void check()}>Check answers</Button>
                 <span className="text-sm text-muted">{answered} / {p.qs.length} answered{answered && answered < p.qs.length ? ' (unanswered count as wrong)' : ''}</span>
+                <span className="text-xs text-muted">Keys: 1–4 answer the next question · Enter checks</span>
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3">

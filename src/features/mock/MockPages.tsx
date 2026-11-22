@@ -614,6 +614,17 @@ export function MockRun() {
     arr[qi] = k;
     return { ...s, ans: { ...s.ans, [sl.key]: arr } };
   }), []);
+  /** keys: 1–4 answers the first blank question of the unit on screen (the only one, for a single question) */
+  const pickNext = useCallback((k: number) => setSt((s) => {
+    if (!s) return s;
+    const sl = slotsOf(s.sections[s.si], s.si)[s.pos];
+    if (!sl) return s;
+    const arr = Array.from({ length: nQ(sl.u) }, (_, i) => s.ans[sl.key]?.[i] ?? null);
+    const qi = arr.length === 1 ? 0 : arr.findIndex((x) => x === null);
+    if (qi < 0) return s;
+    arr[qi] = k;
+    return { ...s, ans: { ...s.ans, [sl.key]: arr } };
+  }), []);
   const go = useCallback((pos: number) => { setSt((s) => s && { ...s, pos: Math.max(0, Math.min(pos, slotsOf(s.sections[s.si], s.si).length - 1)) }); window.scrollTo(0, 0); }, []);
   const listenNext = useCallback(() => {
     if (!st) return;
@@ -626,11 +637,11 @@ export function MockRun() {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); go(st.pos + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(st.pos - 1); }
-      if (nQ(cur.u) === 1 && /^[1-4]$/.test(e.key)) { e.preventDefault(); setPick(0, Number(e.key) - 1); }
+      if (/^[1-4]$/.test(e.key)) { e.preventDefault(); pickNext(Number(e.key) - 1); }
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
-  }, [st?.phase, st?.pos, listening, cur, go, setPick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st?.phase, st?.pos, listening, cur, go, pickNext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (saving) return <Card className="mx-auto max-w-xl"><p className="text-center">Scoring and saving your answers…</p></Card>;
   if (resume && !st) return <Card className="mx-auto max-w-xl"><p>No unfinished mock test to resume. <Link to="/practice/mock" className="text-accent underline">Back to mock tests</Link></p></Card>;
@@ -729,7 +740,7 @@ export function MockRun() {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span>{listening ? 'Keys: 1–4 answer' : 'Keys: 1–4 answer · ← → move'}</span>
+        <span>{listening ? 'Keys: 1–4 answer' : 'Keys: 1–4 answer (the next blank one in a passage) · ← → move · Tab to change an answer'}</span>
         <span className="flex gap-3">
           {!listening && st.pos + 1 < slots.length && <button className="hover:text-ink" onClick={() => { const left = totalQs - answeredQs; if (confirm(left ? `End this section now? ${left} question${left > 1 ? 's are' : ' is'} still blank.` : 'End this section now?')) finishSection(); }}>End section early</button>}
           {listening && <button className="hover:text-ink" onClick={() => { if (confirm('End the listening section now? The remaining questions count as wrong.')) finishSection(); }}>End section early</button>}

@@ -15,5 +15,7 @@ export const useUi = create<{ noteOpen: boolean; searchOpen: boolean; setNote: (
 /** True when the keyboard event comes from a text field (so global shortcuts should be ignored). */
 export function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
-  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if (!t) return false;
+  if ((t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && ((t as HTMLInputElement).readOnly || (t as HTMLInputElement).disabled)) return false;
+  return t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
 }

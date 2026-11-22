@@ -5,7 +5,8 @@ import { db } from '../../db/db';
 import { dataUrl, useData } from '../../data/store';
 import type { Level, ListenItem, ListenKind, Speaker, Token } from '../../data/types';
 import { TokenInfo } from '../../components/jp';
-import { Button, Card, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
+import { Button, Card, Kbd, LevelBadge, PageTitle, Segmented, cx } from '../../components/ui';
+import { releaseFocus, tabbedTo } from '../../lib/hotkeys';
 import { answered } from '../../game/store';
 import { Loot } from '../../game/GameUi';
 import { Words } from '../reading/ReadingPages';
@@ -333,6 +334,7 @@ function ListenQuestion({ item, mode, setMode, pos, onAnswered, onNext, last }: 
   const canAnswer = !answered && (item.spoken ? au.ended || (au.plays > 0 && !au.playing && !exam) : au.plays > 0);
   const choose = useCallback(async (n: number) => {
     if (chosen !== null) return;
+    releaseFocus();
     setChosen(n);
     au.pause();
     onAnswered(await saveListeningResult(item, n));
@@ -344,10 +346,11 @@ function ListenQuestion({ item, mode, setMode, pos, onAnswered, onNext, last }: 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey) return;
-      if (e.key === ' ') { e.preventDefault(); if (!au.plays) au.play(); else if (!exam || answered) { if (au.playing) au.pause(); else au.resume(); } }
+      if (e.key === ' ' && !tabbedTo(e.target)) { e.preventDefault(); if (!au.plays) au.play(); else if (!exam || answered) { if (au.playing) au.pause(); else au.resume(); } }
+      if ((e.key === 'r' || e.key === 'R') && au.plays && (!exam || answered)) { e.preventDefault(); au.play(); }
       const n = Number(e.key);
       if (n >= 1 && n <= item.o.length && canAnswer) void choose(n - 1);
-      if (e.key === 'Enter' && answered) onNext();
+      if (e.key === 'Enter' && answered && !tabbedTo(e.target)) onNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -383,7 +386,7 @@ function ListenQuestion({ item, mode, setMode, pos, onAnswered, onNext, last }: 
             ) : (!exam || answered) ? (
               <>
                 <Button onClick={() => (au.playing ? au.pause() : au.ended || au.t >= (item.dur ?? 0) - 0.05 ? au.play() : au.resume())}>{au.playing ? '❚❚ Pause' : '▶ Play'}</Button>
-                <Button onClick={() => au.play()}>↺ From the start</Button>
+                <Button onClick={() => au.play()}>↺ From the start <Kbd>R</Kbd></Button>
               </>
             ) : <span className="text-sm text-muted">{au.playing ? '🔊 Listening… (played once, like the real test)' : 'Recording finished.'}</span>}
             {(!exam || answered) && (
