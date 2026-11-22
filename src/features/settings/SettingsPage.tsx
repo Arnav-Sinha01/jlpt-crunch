@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { db, exportAll, importAll } from '../../db/db';
 import { useSettings, type Settings } from '../../lib/settings';
 import { japaneseVoices, speak } from '../../lang/tts';
+import { SAMPLE_SENTENCE } from '../../lang/sample';
+import { saveVoice, voiceStatus, type VoiceStatus } from '../../lang/audioPacks';
 import { dayKey } from '../../lib/dates';
 import { Button, Card, PageTitle, Segmented } from '../../components/ui';
 import { quietly } from '../../sync/track';
@@ -16,6 +18,35 @@ function Row({ label, hint, children }: { label: string; hint?: ReactNode; child
       <div className="min-w-48 flex-1"><div className="text-sm font-medium">{label}</div>{hint && <div className="text-xs text-muted">{hint}</div>}</div>
       <div>{children}</div>
     </div>
+  );
+}
+
+const mb = (n: number) => `${(n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0)} MB`;
+/** The recordings built into the app: what's saved for offline, and buttons to save the rest. */
+function BuiltInVoice() {
+  const [st, setSt] = useState<VoiceStatus[] | null | undefined>(undefined);
+  const [busy, setBusy] = useState<{ kind: 'w' | 's'; done: number; total: number } | null>(null);
+  const [err, setErr] = useState('');
+  const refresh = () => void voiceStatus().then(setSt);
+  useEffect(refresh, []);
+  const save = async (kind: 'w' | 's') => {
+    setErr('');
+    try { await saveVoice(kind, (done, total) => setBusy({ kind, done, total })); } catch (e) { setErr(`Couldn't save: ${(e as Error).message}. Try again when you're online.`); }
+    setBusy(null); refresh();
+  };
+  const label = { w: 'Words and kana', s: 'Example sentences' };
+  return (
+    <Row label="Built-in voice" hint={st === null ? 'Couldn’t load the list of recordings (offline?). The browser voice is used meanwhile.' : 'Every word, kana and example sentence is recorded into the app with a natural voice, so it plays in any browser. Each part downloads the first time you play it; save it all to use it offline.'}>
+      <div className="space-y-1.5 text-sm">
+        {st?.map((x) => (
+          <div key={x.kind} className="flex flex-wrap items-center justify-end gap-2">
+            <span className="text-muted">{label[x.kind]}: {x.saved >= x.total ? `saved for offline (${mb(x.bytes)})` : busy?.kind === x.kind ? `saving… ${Math.round((busy.done / Math.max(1, busy.total)) * 100)}%` : x.saved ? `${mb(x.savedBytes)} of ${mb(x.bytes)} saved` : mb(x.bytes)}</span>
+            {x.saved < x.total && <Button size="sm" disabled={!!busy} onClick={() => void save(x.kind)}>Save for offline</Button>}
+          </div>
+        ))}
+        {err && <div className="text-xs text-rose-600">{err}</div>}
+      </div>
+    </Row>
   );
 }
 
@@ -71,7 +102,8 @@ export function SettingsPage() {
         <Row label="Theme"><Segmented value={s.theme} onChange={(v) => set('theme', v)} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} /></Row>
       </Card>
       <Card title="Audio">
-        <Row label="Japanese voice" hint={voices.length ? 'Natural/neural voices sound best. In Edge, pick “Microsoft Nanami Online (Natural)”.' : 'No Japanese voice found. Install the Japanese speech pack (Windows Settings → Time & language → Speech), or use Edge/Chrome.'}>
+        <BuiltInVoice />
+        <Row label="Browser voice (backup)" hint={voices.length ? 'Only for text that isn’t recorded, like conjugated forms in the drill. Natural/neural voices sound best.' : 'This browser has no Japanese voice, so text that isn’t recorded stays silent. Add one: Windows Settings → Time & language → Speech → Add voices → 日本語 (then restart the browser), or use Edge/Chrome.'}>
           <select value={s.ttsVoice} onChange={(e) => set('ttsVoice', e.target.value)} className="max-w-64 rounded-lg border border-line bg-panel2 px-2 py-1.5 text-sm">
             <option value="">Auto (best available)</option>
             {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
@@ -79,7 +111,7 @@ export function SettingsPage() {
         </Row>
         <Row label={`Speed ${s.ttsRate.toFixed(2)}×`}><input type="range" min={0.6} max={1.4} step={0.05} value={s.ttsRate} onChange={(e) => set('ttsRate', Number(e.target.value))} /></Row>
         <Row label="Autoplay word audio"><input type="checkbox" checked={s.autoplayAudio} onChange={(e) => set('autoplayAudio', e.target.checked)} className="h-5 w-5" /></Row>
-        <Row label="Test"><Button size="sm" onClick={() => speak('来週の土曜日、友達と映画を見に行くつもりです。')}>▶ Play sample sentence</Button></Row>
+        <Row label="Test"><Button size="sm" onClick={() => speak(SAMPLE_SENTENCE)}>▶ Play sample sentence</Button></Row>
       </Card>
       <MotivationCard />
       <AnkiCard />

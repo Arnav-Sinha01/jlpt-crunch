@@ -6,7 +6,7 @@ import { db } from '../../db/db';
 import { CONFUSABLE_SETS, DAKUTEN_ROWS, GOJUON_ROWS, KANA, KANA_BY_ID, KANA_RULES, toKatakana, type KanaItem } from '../../data/kana';
 import { useData } from '../../data/store';
 import { statusOf, STATUS_STYLE } from '../../srs/study';
-import { speak } from '../../lang/tts';
+import { playWord, speak } from '../../lang/tts';
 import { KanaInfo } from '../../components/ItemPanels';
 import { Button, Card, Kbd, PageTitle, Segmented, cx } from '../../components/ui';
 import { releaseFocus, useHotkeys } from '../../lib/hotkeys';
@@ -239,10 +239,10 @@ function KatakanaWords() {
   const [score, setScore] = useState({ ok: 0, n: 0 });
   const next = () => { setCur(words[Math.floor(Math.random() * words.length)]); setVal(''); setShown(false); };
   useEffect(() => { if (words.length) next(); }, [words.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  useHotkeys({ Enter: next, ' ': next, ArrowRight: next, r: () => { if (cur) void speak(cur.w); } }, shown);
+  useHotkeys({ Enter: next, ' ': next, ArrowRight: next, r: () => { if (cur) void playWord(cur.w, cur.r); } }, shown);
   if (!cur) return <Card><p className="text-muted">Loading…</p></Card>;
   const ok = wanakana.toKatakana(val.trim().toLowerCase().replace(/-/g, 'ー')) === cur.w || wanakana.toHiragana(val.trim()) === wanakana.toHiragana(cur.w);
-  const check = () => { setShown(true); setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 })); void speak(cur.w); };
+  const check = () => { setShown(true); setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 })); void playWord(cur.w, cur.r); };
   return (
     <Card>
       <div className="text-center text-sm text-muted">{words.length} katakana words in the N5–N3 list · {score.ok}/{score.n}</div>
@@ -257,7 +257,7 @@ function KatakanaWords() {
         <div className="mt-6 text-center">
           <div className={cx('font-semibold', ok ? 'text-emerald-600' : 'text-rose-600')}>{ok ? 'Correct ✓' : `It reads ${wanakana.toRomaji(cur.w)}`}</div>
           <div className="mt-1 text-lg">{cur.m}</div>
-          <div className="mt-3 flex justify-center gap-2"><Button onClick={() => speak(cur.w)}>🔊 <Kbd>R</Kbd></Button><Button variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>
+          <div className="mt-3 flex justify-center gap-2"><Button onClick={() => playWord(cur.w, cur.r)}>🔊 <Kbd>R</Kbd></Button><Button variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>
         </div>
       )}
     </Card>

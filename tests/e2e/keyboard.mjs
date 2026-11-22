@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:4173';
 const out = process.argv[3] ?? '.';
 const mobile = process.argv[4] === 'mobile';
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 } });
 await ctx.addInitScript(() => {
   const heard = [];
@@ -32,6 +32,13 @@ await ctx.addInitScript(() => {
   Object.defineProperty(window, 'speechSynthesis', { value: eng, configurable: true });
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.lang = ''; this.rate = 1; } };
   window.__heard = heard;
+  // recorded clips count as heard once they play to the end
+  window.__ended = 0;
+  const orig = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (!this.__counted) { this.__counted = true; this.addEventListener('ended', () => { if (!this.muted && this.src.startsWith('blob:')) window.__ended++; }); }
+    return orig.call(this);
+  };
 });
 const page = await ctx.newPage();
 const errors = [];
@@ -40,7 +47,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + 
 const pre = mobile ? 'm-' : '';
 const shot = async (name, full = false) => { await page.waitForTimeout(250); await page.screenshot({ path: `${out}/${pre}k${name}.png`, fullPage: full }); };
 const go = async (p) => { await page.goto(base + p, { waitUntil: 'networkidle' }); await page.waitForTimeout(700); };
-const heard = () => page.evaluate(() => window.__heard.length);
+const heard = () => page.evaluate(() => window.__heard.length + window.__ended);
 const key = async (k, wait = 250) => { await page.keyboard.press(k); await page.waitForTimeout(wait); };
 const counter = async () => (await page.locator('text=/^\\d+\\/\\d+$/').first().textContent())?.trim();
 const res = {};

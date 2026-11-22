@@ -37,25 +37,34 @@ class FakeEngine {
 const media = new Map<string, { blob: Blob }>();
 vi.mock('../db/db', () => ({ db: { media: { get: async (k: string) => media.get(k) } } }));
 vi.mock('../lib/settings', () => ({ getSettings: () => ({ ttsVoice: '', ttsRate: 1 }) }));
+// built-in recordings: keyed by the text / word they were recorded for
+const recorded = new Map<string, Blob>();
+vi.mock('./audioPacks', async () => {
+  const { textKey, wordKey } = await import('./audioKey');
+  return { builtInClip: async (k: string) => [...recorded].find(([t]) => (t.includes('|') ? wordKey(...(t.split('|') as [string, string])) : textKey(t)) === k)?.[1] };
+});
 
 let engine: FakeEngine;
 const clips: { src: string; paused: boolean; played: boolean }[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
   vi.resetModules();
-  media.clear(); clips.length = 0;
+  media.clear(); clips.length = 0; recorded.clear();
   engine = new FakeEngine();
   vi.stubGlobal('speechSynthesis', engine);
   vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; lang = ''; rate = 1; voice?: unknown; constructor(t: string) { this.text = t; } });
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:clip');
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-  // an audio clip that takes 100 ms to start; pausing before then rejects play(), like browsers do
+  // one audio element; a clip takes 100 ms to start, and pausing or changing the source before then rejects play(), like browsers do
+  let n = 0;
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${++n}`);
   vi.stubGlobal('Audio', class {
-    rec: { src: string; paused: boolean; played: boolean };
-    playbackRate = 1; onended: (() => void) | null = null;
-    constructor(src: string) { this.rec = { src, paused: false, played: false }; clips.push(this.rec); }
-    play() { return new Promise<void>((res, rej) => setTimeout(() => (this.rec.paused ? rej(new Error('AbortError')) : (this.rec.played = true, res())), 100)); }
-    pause() { this.rec.paused = true; }
+    rec: { src: string; paused: boolean; played: boolean } | null = null;
+    playbackRate = 1; defaultPlaybackRate = 1; muted = false; onended: (() => void) | null = null;
+    set src(v: string) { if (this.rec) this.rec.paused = true; this.rec = { src: v, paused: false, played: false }; clips.push(this.rec); }
+    get src() { return this.rec?.src ?? ''; }
+    play() { const r = this.rec!; return new Promise<void>((res, rej) => setTimeout(() => (r.paused ? rej(new Error('AbortError')) : (r.played = true, res())), 100)); }
+    pause() { if (this.rec) this.rec.paused = true; }
   });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -104,6 +113,39 @@ describe('speech', () => {
     stopAudio(); // …and is stopped before it starts
     await vi.advanceTimersByTimeAsync(3000);
     expect(engine.heard).toEqual([]);
+  });
+});
+
+describe('built-in recordings', () => {
+  it('play a recorded word or sentence without the browser voice', async () => {
+    recorded.set('学校|がっこう', new Blob(['w'])); recorded.set('はし', new Blob(['k']));
+    const { playWord, speak } = await import('./tts');
+    void playWord('学校', 'がっこう');
+    await vi.advanceTimersByTimeAsync(500);
+    void speak('はし');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(clips.map((c) => c.played)).toEqual([true, true]);
+    expect(engine.heard).toEqual([]);
+  });
+
+  it('Play again on a recording, tapped twice quickly, plays it once in full', async () => {
+    recorded.set('き', new Blob(['k']));
+    const { speak } = await import('./tts');
+    void speak('き'); await vi.advanceTimersByTimeAsync(50);
+    void speak('き'); await vi.advanceTimersByTimeAsync(500);
+    expect(clips.map((c) => c.played)).toEqual([false, true]);
+  });
+
+  it('fall back to the browser voice for text that was not recorded, and say when there is no Japanese voice', async () => {
+    const { speak, onNoVoice } = await import('./tts');
+    let told = 0; onNoVoice(() => told++);
+    void speak('食べさせられる'); await vi.advanceTimersByTimeAsync(2000);
+    expect(engine.heard).toEqual(['食べさせられる']);
+    expect(told).toBe(0);
+    engine.getVoices = () => [{ lang: 'en-US', name: 'Zira', localService: true, voiceURI: 'zira' }];
+    void speak('食べさせる'); await vi.advanceTimersByTimeAsync(4000);
+    void speak('食べる'); await vi.advanceTimersByTimeAsync(4000);
+    expect(told).toBe(1);
   });
 });
 

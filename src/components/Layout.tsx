@@ -11,6 +11,7 @@ import { SyncBadge } from '../features/settings/SyncCard';
 import { cx } from './ui';
 import { GameFx, GameSidebar, GameStrip } from '../game/GameUi';
 import { useGameWatcher } from '../game/store';
+import { NoVoiceNotice } from './NoVoiceNotice';
 
 type NavEntry = { to: string; label: string; icon: string };
 const NAV_GROUPS: { title?: string; items: NavEntry[] }[] = [
@@ -141,6 +142,7 @@ export function Layout() {
       <GameFx />
       <NoteQuickAdd />
       <SearchPalette />
+      <NoVoiceNotice />
     </div>
   );
 }
