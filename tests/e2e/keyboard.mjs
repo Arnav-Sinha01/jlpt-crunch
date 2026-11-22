@@ -80,7 +80,8 @@ res.confuseScore = (await page.getByText(/· \d+\/\d+$/).first().textContent())?
 
 // ---- free quiz, listening questions: R, number, Enter, all by keyboard; then the result screen keys
 await go('/quiz/play?src=kana&script=hiragana&rows=%E3%81%82,%E3%81%8B&mode=listen&n=4');
-res.quizPlayAgainHint = await page.getByRole('button', { name: /Play again\s*R/ }).count();
+res.quizPlayAgainHint = await page.getByRole('button', { name: mobile ? /Play again/ : /Play again\s*R/ }).count();
+res.kbdVisible = await page.locator('button kbd').first().isVisible();
 h0 = await heard();
 await key('r', 100); await key('r', 1200);
 res.quizRtwice = (await heard()) - h0;
@@ -88,6 +89,8 @@ const seen = [];
 for (let k = 0; k < 4; k++) { seen.push(await counter()); await key(String((k % 4) + 1)); await key('Enter', 400); }
 res.quizCounters = seen;
 res.resultScreen = await page.getByText(/% correct/).count();
+await key('Enter', 400);
+res.enterKeepsResults = (await page.getByText(/% correct/).count()) === 1;
 await shot('02-results');
 await key('2', 600);
 res.replayAllByKey = (await counter()) === '1/4' && (await page.getByText(/% correct/).count()) === 0;
@@ -147,6 +150,23 @@ if (await startBtn.count()) {
   h0 = await heard();
   await key('r', 900);
   res.learnR = (await heard()) - h0;
+}
+
+// ---- reviews: R doesn't give the reading away before the answer is shown, and works after
+await go('/learn?track=vocab');
+const vStart = page.getByRole('button', { name: /Start a batch of/ });
+if (await vStart.count()) {
+  await vStart.click(); await page.waitForTimeout(1200);
+  for (let k = 0; k < 30 && !(await page.getByText(/First review/).count()); k++) await key('Enter', 200);
+  await page.waitForTimeout(800);
+  const typing = await page.locator('input:not([readonly])').count();
+  if (!typing) {
+    h0 = await heard(); await key('r', 900);
+    res.reviewRBeforeReveal = (await heard()) - h0;
+    await key(' ', 1500);
+    h0 = await heard(); await key('r', 1500);
+    res.reviewRAfterReveal = (await heard()) - h0;
+  } else res.reviewTyping = true;
 }
 
 console.log(JSON.stringify({ ...res, errors }, null, 1));

@@ -183,12 +183,12 @@ function ConfuseDrill() {
       <div className="mt-6 flex justify-center gap-3">
         {q.order.map((c, k) => (
           <button key={c} onClick={() => pick(c)} className={cx('jp relative h-24 w-24 rounded-xl border text-6xl transition', !picked ? 'border-line hover:border-accent' : c === q.target ? 'border-emerald-500 bg-emerald-500/15' : c === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-50')}>
-            <span className="absolute left-2 top-1 font-mono text-[11px] text-muted">{k + 1}</span>{c}
+            <span className="kbd-hint absolute left-2 top-1 font-mono text-[11px] text-muted">{k + 1}</span>{c}
           </button>
         ))}
       </div>
       {picked && <div className="mt-4 text-center"><p className="text-sm">{q.set.tip}</p><Button className="mt-3" variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>}
-      {!picked && <p className="mt-4 text-center text-xs text-muted">Keys: {q.order.map((_, k) => k + 1).join(' ')} to pick</p>}
+      {!picked && <p className="kbd-hint mt-4 text-center text-xs text-muted">Keys: {q.order.map((_, k) => k + 1).join(' ')} to pick</p>}
     </Card>
   );
 }
@@ -220,12 +220,12 @@ function ListenDrill() {
         {q.opts.map((k, i) => (
           <button key={k.id} onClick={() => choose(k)}
             className={cx('jp relative rounded-xl border py-4 text-5xl', !picked ? 'border-line hover:border-accent' : k.id === q.target.id ? 'border-emerald-500 bg-emerald-500/15' : k.id === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-50')}>
-            <span className="absolute left-2 top-1 font-mono text-[11px] text-muted">{i + 1}</span>{k.ch}
+            <span className="kbd-hint absolute left-2 top-1 font-mono text-[11px] text-muted">{i + 1}</span>{k.ch}
           </button>
         ))}
       </div>
       {picked && <div className="mt-4 text-center"><Button variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>}
-      {!picked && <p className="mt-4 text-center text-xs text-muted">Keys: 1–{q.opts.length} pick · R plays it again</p>}
+      {!picked && <p className="kbd-hint mt-4 text-center text-xs text-muted">Keys: 1–{q.opts.length} pick · R plays it again</p>}
     </Card>
   );
 }

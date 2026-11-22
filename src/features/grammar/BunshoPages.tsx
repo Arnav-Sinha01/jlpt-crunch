@@ -294,7 +294,7 @@ export function BunshoPassage() {
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" disabled={!answered} onClick={() => void check()}>Check answers</Button>
             <span className="text-sm text-muted">{answered} / {p.qs.length} filled{answered && answered < p.qs.length ? ' (empty blanks count as wrong)' : ''}</span>
-            <span className="text-xs text-muted">Keys: 1–4 fill the next blank · Enter checks</span>
+            <span className="kbd-hint text-xs text-muted">Keys: 1–4 fill the next blank · Enter checks</span>
           </div>
         ) : (
           <div className="space-y-3">

@@ -273,7 +273,7 @@ export function GrammarPractice({ items, onExit, showPoint = true }: { items: Pr
   const reshuffle = () => { setList(buildPractice([...new Set(items.map((x) => x.g))], items.length)); setI(0); setLog([]); setRound(0); };
   useHotkeys(cur
     ? { Enter: answer && next, ' ': answer && next, ArrowRight: answer && next }
-    : { Enter: wrongNow.length ? retry : reshuffle, '1': wrongNow.length > 0 && retry, '2': reshuffle });
+    : { '1': wrongNow.length > 0 && retry, '2': reshuffle });
 
   const onAnswer = (ok: boolean, chosen: string) => {
     setAnswer({ ok, chosen });

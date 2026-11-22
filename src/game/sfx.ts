@@ -15,7 +15,8 @@ function ac(): Ctx | null {
       if (!C) return null;
       ctx = new C();
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    // 'suspended' before a tap, 'interrupted' on iPhone after a call or another app's audio
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     return ctx;
   } catch { return null; }
 }

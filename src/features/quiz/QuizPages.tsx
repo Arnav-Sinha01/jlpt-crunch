@@ -346,7 +346,7 @@ export function QuizRunner({ qs, onFinish, onceKey, onNew, after }: { qs: FreeQ[
     r: () => replayQ(cur, !!res),
     Enter: res && next, ' ': res && next, ArrowRight: res && next,
   } : {
-    Enter: missed.length ? replayMissed : replayAll,
+    // no Enter here: a second press after "Finish" would restart the quiz before you've seen the results
     '1': missed.length > 0 && replayMissed, '2': replayAll, '3': onNew,
   });
 
@@ -365,7 +365,6 @@ export function QuizRunner({ qs, onFinish, onceKey, onNew, after }: { qs: FreeQ[
           <Button variant={missed.length ? 'secondary' : 'primary'} onClick={replayAll}>↻ Replay all {log.length} <Kbd>2</Kbd></Button>
           {onNew && <Button onClick={onNew}>New questions <Kbd>3</Kbd></Button>}
         </div>
-        <p className="text-center text-xs text-muted">Enter = {missed.length ? 'replay the misses' : 'replay all'}</p>
         {after?.(summary)}
         {missed.length > 0 && (
           <div className="space-y-1.5">
@@ -466,7 +465,7 @@ function McView({ q, onResult }: { q: Extract<FreeQ, { k: 'mc' }>; onResult: OnR
         {q.opts.map((o, k) => (
           <button key={k} onClick={() => choose(k)} className={cx('relative flex items-center gap-3 rounded-xl border px-3 text-left transition', big ? 'justify-center py-4' : 'py-3',
             picked === null ? 'border-line hover:border-accent' : k === q.a ? 'border-emerald-500 bg-emerald-500/15' : k === picked ? 'border-rose-500 bg-rose-500/15' : 'border-line opacity-60')}>
-            {big ? <span className="absolute left-2 top-1 font-mono text-[11px] text-muted">{k + 1}</span> : <Kbd>{k + 1}</Kbd>}
+            {big ? <span className="kbd-hint absolute left-2 top-1 font-mono text-[11px] text-muted">{k + 1}</span> : <Kbd>{k + 1}</Kbd>}
             <span className="min-w-0">
               <span className={cx(o.jp && 'jp', big ? 'text-4xl' : o.jp ? 'text-xl' : 'text-sm sm:text-base')}>{o.text}</span>
               {picked !== null && o.why && k !== q.a && <span className="jp block text-xs text-muted">{o.why}</span>}
@@ -512,7 +511,7 @@ function TypeView({ q, onResult }: { q: Extract<FreeQ, { k: 'type' }>; onResult:
 function Tile({ c, onClick, dim, n }: { c: Token[]; onClick?: () => void; dim?: boolean; n?: number }) {
   return (
     <button onClick={onClick} disabled={!onClick} className={cx('relative rounded-lg border px-2.5 py-1 text-xl leading-loose transition', dim ? 'border-dashed border-line text-transparent' : 'border-line bg-panel2 hover:border-accent')}>
-      {n !== undefined && !dim && <span className="absolute left-1 top-0 font-mono text-[10px] leading-tight text-muted">{n % 10}</span>}
+      {n !== undefined && !dim && <span className="kbd-hint absolute left-1 top-0 font-mono text-[10px] leading-tight text-muted">{n % 10}</span>}
       <span className={cx(dim && 'invisible')}>{c.map((t, i) => <Furi key={i} w={t[0]} r={t[2]} />)}</span>
     </button>
   );
@@ -543,7 +542,7 @@ function BuildView({ q, onResult }: { q: Extract<FreeQ, { k: 'build' }>; onResul
   return (
     <div>
       <div className="text-center">
-        <div className="text-sm text-muted">Build the sentence: tap the pieces in order (or press their numbers)</div>
+        <div className="text-sm text-muted">Build the sentence: tap the pieces in order<span className="kbd-hint"> (or press their numbers)</span></div>
         <div className="mt-2 text-xl font-semibold">{q.en}</div>
       </div>
       <div className={cx('mt-5 flex min-h-[3.5rem] flex-wrap items-center gap-1.5 rounded-xl border-2 border-dashed p-2', state === 'build' ? 'border-line' : state === 'wrong' ? 'border-rose-500' : 'border-emerald-500')}>
@@ -572,7 +571,7 @@ function BuildView({ q, onResult }: { q: Extract<FreeQ, { k: 'build' }>; onResul
           )}
         </div>
       )}
-      <p className="mt-3 text-center text-xs text-muted">Tap a placed piece to take it back. Keys: the numbers place pieces, Backspace takes the last one back, Esc clears, Enter checks.</p>
+      <p className="mt-3 text-center text-xs text-muted">Tap a placed piece to take it back.<span className="kbd-hint"> Keys: the numbers place pieces, Backspace takes the last one back, Esc clears, Enter checks.</span></p>
     </div>
   );
 }

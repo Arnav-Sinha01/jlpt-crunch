@@ -740,7 +740,7 @@ export function MockRun() {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span>{listening ? 'Keys: 1–4 answer' : 'Keys: 1–4 answer (the next blank one in a passage) · ← → move · Tab to change an answer'}</span>
+        <span className="kbd-hint">{listening ? 'Keys: 1–4 answer' : 'Keys: 1–4 answer (the next blank one in a passage) · ← → move · Tab to change an answer'}</span>
         <span className="flex gap-3">
           {!listening && st.pos + 1 < slots.length && <button className="hover:text-ink" onClick={() => { const left = totalQs - answeredQs; if (confirm(left ? `End this section now? ${left} question${left > 1 ? 's are' : ' is'} still blank.` : 'End this section now?')) finishSection(); }}>End section early</button>}
           {listening && <button className="hover:text-ink" onClick={() => { if (confirm('End the listening section now? The remaining questions count as wrong.')) finishSection(); }}>End section early</button>}

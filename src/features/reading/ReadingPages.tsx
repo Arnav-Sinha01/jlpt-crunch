@@ -300,7 +300,7 @@ export function ReadingPassage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="primary" disabled={!answered} onClick={() => void check()}>Check answers</Button>
                 <span className="text-sm text-muted">{answered} / {p.qs.length} answered{answered && answered < p.qs.length ? ' (unanswered count as wrong)' : ''}</span>
-                <span className="text-xs text-muted">Keys: 1–4 answer the next question · Enter checks</span>
+                <span className="kbd-hint text-xs text-muted">Keys: 1–4 answer the next question · Enter checks</span>
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3">

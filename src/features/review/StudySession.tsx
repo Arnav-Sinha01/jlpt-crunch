@@ -83,8 +83,9 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
       if (isTyping(e) && !(e.key === 'Enter')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isTyping(e)) return;
-      if ((e.key === 'r' || e.key === 'R') && item?.track === 'vocab') { e.preventDefault(); void playWord(item.v.w, item.v.r); return; }
-      if ((e.key === 'r' || e.key === 'R') && item?.track === 'kana') { e.preventDefault(); void speak(item.kana.ch); return; }
+      // R replays once the answer is showing (before that the sound would give the reading away)
+      if (revealed && (e.key === 'r' || e.key === 'R') && item?.track === 'vocab') { e.preventDefault(); void playWord(item.v.w, item.v.r); return; }
+      if (revealed && (e.key === 'r' || e.key === 'R') && item?.track === 'kana') { e.preventDefault(); void speak(item.kana.ch); return; }
       if (!revealed && mode === 'quiz' && e.key === 'Escape') { e.preventDefault(); reveal(); return; }
       if (!revealed && mode !== 'quiz' && (e.key === ' ' || e.key === 'Enter') && !tabbedTo(e.target)) { e.preventDefault(); reveal(); return; }
       if (revealed) {
@@ -144,7 +145,7 @@ export function StudySession({ initial, onDone, title }: { initial: CardRow[]; o
                 </button>
               ))}
             </div>
-            <div className="text-center text-xs text-muted">Enter = {verdict === false ? 'Again' : 'Good'} · 1–4 grade · R replay · N note</div>
+            <div className="kbd-hint text-center text-xs text-muted">Enter = {verdict === false ? 'Again' : 'Good'} · 1–4 grade · R replay · N note</div>
           </div>
         )}
       </Card>
