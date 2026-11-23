@@ -58,7 +58,11 @@ for (const f of ['vocab.json', 'vocab-extra.json']) {
 }
 
 // ---- kana, and the kana-rule examples (the page says the part after →)
-for (const k of KANA) add(textKey(k.ch), k.ch, 'k');
+// A katakana on its own is often misread (デ as the letter D, ダ with the wrong vowel), so each one with a hiragana twin
+// is said as that hiragana: the sound is the same. Extended ones (ティ, ファ, ヴ…) have no twin and are said as written.
+const HIRA = new Set(KANA.map((k) => k.ch));
+const twin = (s: string) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+for (const k of KANA) add(textKey(k.ch), HIRA.has(twin(k.ch)) ? twin(k.ch) : k.ch, 'k');
 for (const r of KANA_RULES) for (const [jp] of r.examples) { const t = jp.split(/[→/]/).pop()!.trim(); add(textKey(t), t, 'k'); }
 
 // ---- every example sentence ({ j, e } objects in any data file)
