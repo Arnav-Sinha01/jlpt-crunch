@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { useData } from '../data/store';
 import type { KanjiEntry, VocabEntry } from '../data/types';
-import { CONFUSABLE_SETS, type KanaItem } from '../data/kana';
+import { CONFUSABLE_SETS, KANA_BY_ID, type KanaItem } from '../data/kana';
 import { AudioBtn, Furi, Pitch, SentenceView, StrokeOrder, WordHead } from './jp';
 import { hasKanji } from '../lang/jp';
 import { Badge, ExtraBadge, LevelBadge, cx } from './ui';
@@ -192,6 +192,22 @@ function KanjiSentences({ words }: { words: VocabEntry[] }) {
   );
 }
 
+/** How a ゛/゜ kana is made from its plain kana: ほ (ho) + ゛ → ぼ (bo). */
+function MarkNote({ kana }: { kana: KanaItem }) {
+  if ((kana.group !== 'dakuten' && kana.group !== 'handakuten') || [...kana.ch].length !== 1) return null;
+  const hand = kana.group === 'handakuten';
+  const base = KANA_BY_ID.get(`kana:${String.fromCodePoint(kana.ch.codePointAt(0)! - (hand ? 2 : 1))}`);
+  if (!base) return null;
+  const other = KANA_BY_ID.get(`kana:${String.fromCodePoint(kana.ch.codePointAt(0)! + (hand ? -1 : 1))}`);
+  const hRow = base.row === 'h' || base.romaji[0] === 'fu';
+  return (
+    <p className="text-sm">
+      <span className="jp">{base.ch}</span> ({base.romaji[0]}) + <span className="jp">{hand ? '゜' : '゛'}</span> ({hand ? 'small circle' : 'two dots'}) → <span className="jp font-semibold">{kana.ch}</span> ({kana.romaji[0]}).
+      {hRow && other && <span className="text-muted"> The は-row is the only row with both marks: with <span className="jp">{hand ? '゛' : '゜'}</span> ({hand ? 'two dots' : 'small circle'}) it is <span className="jp">{other.ch}</span> ({other.romaji[0]}).</span>}
+    </p>
+  );
+}
+
 export function KanaInfo({ kana }: { kana: KanaItem }) {
   const sets = CONFUSABLE_SETS.filter((s) => s.chars.includes(kana.ch));
   return (
@@ -202,6 +218,7 @@ export function KanaInfo({ kana }: { kana: KanaItem }) {
         {kana.romaji.length > 1 && <div className="text-sm text-muted">also typed: {kana.romaji.slice(1).join(', ')}</div>}
         {kana.mnemonic && <p className="text-sm">{kana.mnemonic}</p>}
         {kana.group === 'yoon' && <p className="text-sm text-muted">One beat: an i-column kana plus a small ゃ/ゅ/ょ.</p>}
+        <MarkNote kana={kana} />
         {sets.map((s, i) => <p key={i} className="rounded-lg bg-amber-500/10 p-2 text-sm"><span className="jp mr-1 font-semibold">{s.chars.join(' ')}</span>{s.tip}</p>)}
       </div>
     </div>

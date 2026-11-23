@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type CardRow } from '../../db/db';
 import { resolveItem, itemLabel, useData, type ItemTrack, type StudyRef } from '../../data/store';
@@ -22,7 +22,8 @@ export function LearnPage() {
   const s = useSettings((x) => x.s);
   const lp = Number(params.get('l'));
   const levels: 'all' | 5 | 4 | 3 = lp === 3 || lp === 4 || lp === 5 ? lp : 'all';
-  const setLevels = (v: 'all' | 5 | 4 | 3) => setParams(v === 'all' ? { track } : { track, l: String(v) }, { replace: true });
+  const ownNav = useRef(false);
+  const setLevels = (v: 'all' | 5 | 4 | 3) => { ownNav.current = true; setParams(v === 'all' ? { track } : { track, l: String(v) }, { replace: true }); };
   const [stage, setStage] = useState<Stage>('pick');
   const [refs, setRefs] = useState<StudyRef[]>([]);
   const [idx, setIdx] = useState(0);
@@ -85,12 +86,17 @@ export function LearnPage() {
     setNeedLesson(null);
     setRefs(r); setIdx(0); setStage(r.length ? 'lesson' : 'done'); setResult(null);
   };
-  // “go=1”: arriving from the Course starts the batch straight away
-  const went = useRef(false);
+  // every link that lands here starts over, even one to this same page (“Continue the course →” after a batch
+  // often points to the next batch of the same set); “go=1”: arriving from the Course starts the batch straight away
+  const loc = useLocation();
+  const seen = useRef<string | null>(null);
   useEffect(() => {
-    if (params.get('go') !== '1' || went.current || !grammarById.size) return;
-    went.current = true;
-    void start(false, true);
+    if (!grammarById.size || seen.current === loc.key) return;
+    const first = seen.current === null;
+    seen.current = loc.key;
+    if (ownNav.current) { ownNav.current = false; return; }
+    if (!first) { stopAudio(); setStage('pick'); setRefs([]); setIdx(0); setResult(null); setNeedLesson(null); setOverride(false); }
+    if (params.get('go') === '1') void start(false, true);
   });
   const quiz = async () => { stopAudio(); setCards(await introduce(refs)); setStage('quiz'); };
 

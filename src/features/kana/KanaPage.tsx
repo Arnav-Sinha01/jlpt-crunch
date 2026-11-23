@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as wanakana from 'wanakana';
+import { kanaToRomaji, romajiMatches } from '../../lang/romaji';
 import { db } from '../../db/db';
 import { CONFUSABLE_SETS, DAKUTEN_ROWS, GOJUON_ROWS, KANA, KANA_BY_ID, KANA_RULES, toKatakana, type KanaItem } from '../../data/kana';
 import { useData } from '../../data/store';
@@ -75,8 +76,11 @@ function Chart() {
       <Card>
         <Segmented value={script} onChange={setScript} options={[{ value: 'hiragana', label: 'ひらがな' }, { value: 'katakana', label: 'カタカナ' }]} className="mb-3" />
         <div className="grid grid-cols-5 gap-1.5">{GOJUON_ROWS.flat().map(cell)}</div>
-        <h3 className="mb-2 mt-4 text-sm font-semibold text-muted">Dakuten ゛ / handakuten ゜</h3>
-        <div className="grid grid-cols-5 gap-1.5">{DAKUTEN_ROWS.flat().map(cell)}</div>
+        <h3 className="mb-2 mt-4 text-sm font-semibold text-muted">Dakuten <span className="jp">゛</span> (two dots): k→g, s→z, t→d, h→b</h3>
+        <div className="grid grid-cols-5 gap-1.5">{DAKUTEN_ROWS.slice(0, 4).flat().map(cell)}</div>
+        <h3 className="mb-2 mt-4 text-sm font-semibold text-muted">Handakuten <span className="jp">゜</span> (small circle): h→p</h3>
+        <div className="grid grid-cols-5 gap-1.5">{DAKUTEN_ROWS.slice(4).flat().map(cell)}</div>
+        <p className="mt-2 text-xs text-muted">The は-row is the only row that takes both marks: <span className="jp">{conv('ほ')}</span> ho → <span className="jp">{conv('ぼ')}</span> bo with <span className="jp">゛</span>, and <span className="jp">{conv('ほ')}</span> ho → <span className="jp">{conv('ぽ')}</span> po with <span className="jp">゜</span>.</p>
         <h3 className="mb-2 mt-4 text-sm font-semibold text-muted">Yōon (small ゃ ゅ ょ)</h3>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">{yoon.map((k, i) => cell(script === 'katakana' ? k.ch.replace(/./g, (c) => String.fromCodePoint(c.codePointAt(0)! - 0x60)) : k.ch, i))}</div>
         {ext.length > 0 && <><h3 className="mb-2 mt-4 text-sm font-semibold text-muted">Extended katakana (loanwords)</h3>
@@ -241,7 +245,7 @@ function KatakanaWords() {
   useEffect(() => { if (words.length) next(); }, [words.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useHotkeys({ Enter: next, ' ': next, ArrowRight: next, r: () => { if (cur) void playWord(cur.w, cur.r); } }, shown);
   if (!cur) return <Card><p className="text-muted">Loading…</p></Card>;
-  const ok = wanakana.toKatakana(val.trim().toLowerCase().replace(/-/g, 'ー')) === cur.w || wanakana.toHiragana(val.trim()) === wanakana.toHiragana(cur.w);
+  const ok = romajiMatches(cur.w, val) || (/[ぁ-ヶ]/.test(val) && wanakana.toKatakana(val.replace(/\s/g, '')) === cur.w.replace(/[～〜]/g, ''));
   const check = () => { setShown(true); setScore((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 })); void playWord(cur.w, cur.r); };
   return (
     <Card>
@@ -251,11 +255,11 @@ function KatakanaWords() {
         <div className="mt-6 flex flex-col items-center gap-2">
           <input autoFocus value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') check(); }} placeholder="type it in romaji (koohii)" autoCapitalize="off" spellCheck={false}
             className="w-64 rounded-xl border border-line bg-panel2 px-4 py-3 text-center font-mono text-xl outline-none focus:border-accent" />
-          <span className="text-xs text-muted">Use a hyphen or a doubled vowel for ー: koohii / ko-hi-</span>
+          <span className="text-xs text-muted">For ー, double the vowel, or use a hyphen or a macron: koohii / ko-hi- / kōhī</span>
         </div>
       ) : (
         <div className="mt-6 text-center">
-          <div className={cx('font-semibold', ok ? 'text-emerald-600' : 'text-rose-600')}>{ok ? 'Correct ✓' : `It reads ${wanakana.toRomaji(cur.w)}`}</div>
+          <div className={cx('font-semibold', ok ? 'text-emerald-600' : 'text-rose-600')}>{ok ? 'Correct ✓' : `It reads ${kanaToRomaji(cur.w.replace(/[～〜]/g, ''))}`}</div>
           <div className="mt-1 text-lg">{cur.m}</div>
           <div className="mt-3 flex justify-center gap-2"><Button onClick={() => playWord(cur.w, cur.r)}>🔊 <Kbd>R</Kbd></Button><Button variant="primary" onClick={next}>Next <Kbd>Enter</Kbd></Button></div>
         </div>

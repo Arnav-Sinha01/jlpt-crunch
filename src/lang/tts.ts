@@ -82,6 +82,9 @@ function haltClip() {
   if (!clip) return;
   clip.a.onended = null;
   clip.a.pause();
+  // detach before freeing it, or a clip still loading reports a missing file
+  clip.a.removeAttribute('src');
+  clip.a.load();
   URL.revokeObjectURL(clip.url);
   clip = null;
 }
@@ -99,10 +102,11 @@ async function playClip(blob: Blob, my: number, rate?: number): Promise<boolean>
   a.src = url;
   a.defaultPlaybackRate = a.playbackRate = rate ?? getSettings().ttsRate;
   a.onended = () => { if (clip?.url === url) haltClip(); };
-  const ok = await a.play().then(() => true, () => false);
-  if (ok || my !== gen) return true;
+  const r = await a.play().then(() => 'ok', (e: unknown) => ((e as { name?: string })?.name === 'NotAllowedError' ? 'blocked' : 'failed'));
+  if (r === 'ok' || my !== gen) return true;
   if (clip?.url === url) haltClip();
-  return false;
+  // blocked until the first tap or key press: the browser voice would be blocked too, so don't try it (or claim it's missing)
+  return r === 'blocked';
 }
 
 /** Speaks Japanese text: the built-in recording when there is one, otherwise the browser's voice. */

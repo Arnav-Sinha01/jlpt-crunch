@@ -45,11 +45,12 @@ vi.mock('./audioPacks', async () => {
 });
 
 let engine: FakeEngine;
+let blockAutoplay = false;
 const clips: { src: string; paused: boolean; played: boolean }[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
   vi.resetModules();
-  media.clear(); clips.length = 0; recorded.clear();
+  media.clear(); clips.length = 0; recorded.clear(); blockAutoplay = false;
   engine = new FakeEngine();
   vi.stubGlobal('speechSynthesis', engine);
   vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; lang = ''; rate = 1; voice?: unknown; constructor(t: string) { this.text = t; } });
@@ -63,8 +64,14 @@ beforeEach(() => {
     playbackRate = 1; defaultPlaybackRate = 1; muted = false; onended: (() => void) | null = null;
     set src(v: string) { if (this.rec) this.rec.paused = true; this.rec = { src: v, paused: false, played: false }; clips.push(this.rec); }
     get src() { return this.rec?.src ?? ''; }
-    play() { const r = this.rec!; return new Promise<void>((res, rej) => setTimeout(() => (r.paused ? rej(new Error('AbortError')) : (r.played = true, res())), 100)); }
+    play() {
+      const r = this.rec!;
+      if (blockAutoplay) return Promise.reject(Object.assign(new Error('no tap yet'), { name: 'NotAllowedError' }));
+      return new Promise<void>((res, rej) => setTimeout(() => (r.paused ? rej(new Error('AbortError')) : (r.played = true, res())), 100));
+    }
     pause() { if (this.rec) this.rec.paused = true; }
+    removeAttribute() { if (this.rec) this.rec.paused = true; this.rec = null; }
+    load() {}
   });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -117,6 +124,19 @@ describe('speech', () => {
 });
 
 describe('built-in recordings', () => {
+  it('a recording blocked until the first tap stays quiet instead of reporting a missing voice', async () => {
+    const { speak, onNoVoice } = await import('./tts');
+    recorded.set('ほ', new Blob(['x']));
+    blockAutoplay = true;
+    engine.getVoices = () => [{ lang: 'en-US', name: 'Zira', localService: true, voiceURI: 'zira' }];
+    let notices = 0; onNoVoice(() => notices++);
+    const p = speak('ほ');
+    await vi.advanceTimersByTimeAsync(3000);
+    await p;
+    expect(engine.heard).toEqual([]);
+    expect(notices).toBe(0);
+  });
+
   it('play a recorded word or sentence without the browser voice', async () => {
     recorded.set('学校|がっこう', new Blob(['w'])); recorded.set('はし', new Blob(['k']));
     const { playWord, speak } = await import('./tts');

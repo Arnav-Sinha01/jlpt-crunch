@@ -102,9 +102,9 @@ const YOON_BASE: [string, string][] = [
   ['ぎ', 'gy'], ['じ', 'j'], ['び', 'by'], ['ぴ', 'py'],
 ];
 const KATA_EXT: [string, string][] = [
-  ['ファ', 'fa'], ['フィ', 'fi'], ['フェ', 'fe'], ['フォ', 'fo'], ['ティ', 'ti'], ['ディ', 'di'], ['トゥ', 'tu'], ['ドゥ', 'du'],
+  ['ファ', 'fa'], ['フィ', 'fi'], ['フェ', 'fe'], ['フォ', 'fo'], ['ティ', 'ti|thi'], ['ディ', 'di|dhi'], ['トゥ', 'tu|twu'], ['ドゥ', 'du|dwu'],
   ['ウィ', 'wi'], ['ウェ', 'we'], ['ウォ', 'wo'], ['ヴァ', 'va'], ['ヴィ', 'vi'], ['ヴ', 'vu'], ['ヴェ', 've'], ['ヴォ', 'vo'],
-  ['シェ', 'she'], ['ジェ', 'je'], ['チェ', 'che'], ['ツァ', 'tsa'], ['デュ', 'dyu'], ['フュ', 'fyu'],
+  ['シェ', 'she'], ['ジェ', 'je'], ['チェ', 'che'], ['ツァ', 'tsa'], ['デュ', 'dyu|dhu'], ['フュ', 'fyu'],
 ];
 
 const toKata = (s: string) => [...s].map((c) => { const cp = c.codePointAt(0)!; return cp >= 0x3041 && cp <= 0x3096 ? String.fromCodePoint(cp + 0x60) : c; }).join('');
@@ -167,13 +167,13 @@ export const CONFUSABLE_SETS: { chars: string[]; tip: string }[] = [
 export const KANA_RULES: { title: string; body: string; examples: [string, string][] }[] = [
   {
     title: 'Dakuten ゛ (voicing)',
-    body: 'Two small marks voice the consonant: k→g, s→z, t→d, h→b. じ and ぢ both sound "ji", and ず and づ both sound "zu". In modern words じ/ず are the normal spelling; ぢ/づ appear mainly in compounds (はな+ち → はなぢ "nosebleed") and in repeated sounds (つづく).',
+    body: 'Two small marks voice the consonant: k→g, s→z, t→d, h→b (ほ ho → ぼ bo). The p-sounds use a small circle instead (see ゜ below). じ and ぢ both sound "ji", and ず and づ both sound "zu". In modern words じ/ず are the normal spelling; ぢ/づ appear mainly in compounds (はな+ち → はなぢ "nosebleed") and in repeated sounds (つづく).',
     examples: [['かき → かぎ', 'oyster → key'], ['さる → ざる', 'monkey → strainer'], ['てんき → でんき', 'weather → electricity'], ['はか → ばか', 'grave → fool']],
   },
   {
     title: 'Handakuten ゜ (p-sound)',
-    body: 'A small circle on the h-row makes a p-sound: は→ぱ. It is common in onomatopoeia (ぺらぺら fluent, ぴかぴか sparkling) and in loanwords (パン bread).',
-    examples: [['はん → ぱん', ''], ['ぺらぺら', 'fluently'], ['ピアノ', 'piano']],
+    body: 'A small circle on the h-row makes a p-sound: は→ぱ, ほ→ぽ. Only the h-row takes it, so the h-row is the only one with two marks: ほ ho, ぼ bo (゛), ぽ po (゜). It is common in onomatopoeia (ぺらぺら fluent, ぴかぴか sparkling) and in loanwords (パン bread).',
+    examples: [['ほ / ぼ / ぽ', 'ho / bo / po'], ['パン', 'bread'], ['ぺらぺら', 'fluently'], ['ピアノ', 'piano']],
   },
   {
     title: 'Yōon: small ゃ ゅ ょ',
