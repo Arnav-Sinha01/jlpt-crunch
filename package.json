@@ -19,7 +19,7 @@
     "build-reading": "tsx pipeline/build-reading.ts",
     "build-listening": "tsx pipeline/build-listening.ts",
     "build-listening-audio": "node pipeline/listening-audio.mjs",
-    "build-audio": "tsx pipeline/audio-texts.ts && pipeline/.venv/Scripts/python pipeline/build-audio.py && tsx pipeline/pack-audio.ts"
+    "build-audio": "tsx pipeline/audio-texts.ts && pipeline\\.venv\\Scripts\\python pipeline/build-audio.py && tsx pipeline/pack-audio.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",

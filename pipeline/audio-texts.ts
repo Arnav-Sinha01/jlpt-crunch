@@ -22,9 +22,13 @@ interface Item { h: string; clip: string; text: string; kind: Kind }
 const items: Item[] = [];
 const seen = new Set<string>();
 const clipId = (text: string) => createHash('sha1').update(`${VOICE}|${text}`).digest('hex').slice(0, 16);
+// A bare い makes the voice add a hiss and a squeak after the vowel; said as a short sentence it is one clean "i".
+// (Every other lone kana was checked and records cleanly.) This also covers words said by reading い: 胃, 異, 意.
+const SAY: Record<string, string> = { い: 'い。', イ: 'イ。' };
 function add(h: string, text: string, kind: Kind) {
   text = text.trim();
   if (!text || seen.has(h) || !/[぀-ヿ一-鿿]/.test(text)) return;
+  text = SAY[text] ?? text;
   seen.add(h);
   items.push({ h, clip: clipId(text), text, kind });
 }
