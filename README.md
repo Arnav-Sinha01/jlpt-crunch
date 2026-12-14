@@ -5,11 +5,11 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 [![License: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-An **offline-first study PWA** for the Japanese Language Proficiency Test, covering kana through N3.
-Install it from the browser and it works with no network. Progress lives in IndexedDB on the device,
+A study app for the Japanese Language Proficiency Test (JLPT), from kana up to N3. It's a PWA, so you can install it
+from the browser and it works without a network. Progress lives in IndexedDB on the device,
 and an optional sync keeps a phone and a PC in step through a private GitHub Gist.
 
-**Try it:** <https://arnav-sinha01.github.io/jlpt-crunch/> (no sign-up; all data stays in your browser)
+Try it at <https://arnav-sinha01.github.io/jlpt-crunch/>. There's no sign-up, and everything stays in your browser.
 
 | Today dashboard | Kanji page |
 |---|---|
@@ -27,29 +27,34 @@ and an optional sync keeps a phone and a PC in step through a private GitHub Gis
 | Example sentences | 11,336 | Tatoeba |
 | Reading passages / listening items | 85 / 164 | written for this app |
 
-Features include spaced repetition, a step-by-step course, kana/vocab/kanji/grammar drills, conjugation
-practice, timed mock tests in the official section format, a mistakes notebook, printable cheat sheets,
-global search (`Ctrl+K`), and a game layer (XP, streaks, quests, trophies).
+There's spaced repetition, a step-by-step course, kana, vocabulary, kanji and grammar drills, conjugation practice,
+timed mock tests laid out like the real exam sections, a notebook of your mistakes, printable cheat sheets, search
+(`Ctrl+K`), and a game layer with XP, streaks, quests and trophies.
 
-## Engineering highlights
+## How it's built
 
-- **Data pipeline (TypeScript + zod).** `pipeline/` downloads the open dictionaries, joins them, and tokenizes sentences with
-  kuromoji. It validates every authored lesson against a zod schema and emits compact JSON plus stroke-order SVGs.
-  Bad content fails the build instead of reaching the app.
-- **Exam-aware FSRS scheduler** (`src/srs/scheduler.ts`). This is the FSRS algorithm (ts-fsrs) with the maximum interval
-  capped so every card returns before the exam date. The cap tightens as the exam gets closer.
-- **Offline-first storage.** Dexie/IndexedDB holds all state, and a Workbox service worker precaches the app shell and data.
-  `navigator.storage.persist()` keeps the browser from evicting progress.
-- **Two-device sync with conflict resolution** (`src/sync/`). Pure merge functions apply last-writer-wins per row
-  using modification times. Deletions travel as tombstones. Auto-increment rows are matched by content, never by
-  local id, and per-device counters are summed. The snapshot is gzipped, base64-encoded and split into ≤800 kB
-  parts, because GitHub truncates large gist files.
-- **Performance.** Route-level code splitting (React Router `lazy`) gives each page its own chunk, so the largest is
-  about 210 kB. Audio is packed into a few files and fetched by byte range on first use.
-- **Quality gates in CI.** Every push runs `tsc --strict`, **148 Vitest unit tests** (scheduler, sync merge,
-  conjugation, curriculum, audio index, content invariants), a production build, and a **Playwright smoke test**
-  that drives the built app in headless Chrome. The smoke test fails on any console error or failed request.
-  Pushes to `main` then deploy to GitHub Pages.
+The content comes from a build step in `pipeline/` (TypeScript). It downloads the open dictionaries, joins them, splits
+the example sentences into words with kuromoji, and writes compact JSON plus the stroke-order SVGs. Every hand-written
+lesson is checked against a zod schema, so a broken lesson fails the build instead of showing up in the app.
+
+Reviews are scheduled with FSRS (ts-fsrs), with one change in `src/srs/scheduler.ts`: the longest allowed interval is
+capped so every card comes back at least once before your exam date, and the cap gets tighter as the exam gets closer.
+
+All progress is stored in IndexedDB through Dexie, and a Workbox service worker caches the app and its data, so after
+the first visit it works offline. It calls `navigator.storage.persist()` so the browser doesn't clear your progress to
+free space.
+
+Sync between two devices (`src/sync/`) goes through a private GitHub Gist. The merge functions are pure and easy to
+test: each row keeps the newest edit, deletions are kept as tombstones so they reach the other device, rows with
+auto-increment ids are matched by content rather than id, and per-device counters are added up. The snapshot is
+gzipped, base64-encoded and split into parts of at most 800 kB, because GitHub cuts off large gist files.
+
+Each page is lazy-loaded with React Router, so the biggest JavaScript chunk is about 210 kB. Audio is packed into a
+few files and fetched by byte range the first time it's needed.
+
+On every push, CI runs `tsc --strict`, 148 Vitest tests (scheduler, sync merge, conjugation, curriculum, audio index
+and content checks), a production build, and a Playwright smoke test that clicks through the built app in headless
+Chrome and fails on any console error or failed request. Pushes to `main` then deploy to GitHub Pages.
 
 ## Architecture
 
@@ -64,7 +69,7 @@ pipeline/ (Node, tsx)                      src/ (React 18 + TypeScript, Vite)
         └──► public/data/*.json ───────────► service worker (Workbox) precache
 ```
 
-## Run locally
+## Running it locally
 
 ```bash
 npm install
@@ -83,16 +88,17 @@ npm run build-data   # rebuild public/data/*.json and stroke-order SVGs (~1 min)
 npm run validate     # zod-check every authored lesson
 ```
 
-## Tech stack
+## Stack
 
-React 18 · TypeScript (strict) · Vite 8 · Tailwind CSS 4 · React Router 6 · zustand · Dexie (IndexedDB) ·
-ts-fsrs · Workbox (vite-plugin-pwa) · zod · kuromoji · Vitest · Playwright · GitHub Actions · GitHub Pages
+React 18, TypeScript (strict), Vite 8, Tailwind CSS 4, React Router 6, zustand, Dexie (IndexedDB), ts-fsrs, Workbox
+(vite-plugin-pwa), zod, kuromoji, Vitest, Playwright, GitHub Actions, GitHub Pages
 
 ## Data sources and licences
 
 The code is MIT-licensed. The bundled data keeps its original licences:
-JLPT word lists by Jonathan Waller (CC BY) via open-anki-jlpt-decks · KANJIDIC2 / JMdict / KRADFILE (EDRDG, CC BY-SA 4.0)
-via jmdict-simplified and kanji-data · KanjiVG (CC BY-SA 3.0) · Tatoeba (CC BY 2.0 FR) · Kanjium pitch accent (CC BY-SA 4.0).
+JLPT word lists by Jonathan Waller (CC BY) via open-anki-jlpt-decks; KANJIDIC2, JMdict and KRADFILE (EDRDG, CC BY-SA
+4.0) via jmdict-simplified and kanji-data; KanjiVG (CC BY-SA 3.0); Tatoeba (CC BY 2.0 FR); Kanjium pitch accent
+(CC BY-SA 4.0).
 Lessons, mnemonics, reading/listening scripts and guides are original. The optional built-in voice packs are generated
 locally (`npm run build-audio`) and are not part of this repository; without them the app uses the browser's own
 Japanese voice.
