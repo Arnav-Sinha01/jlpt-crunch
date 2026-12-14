@@ -4,12 +4,14 @@ import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:4173';
 const out = process.argv[3] ?? '.';
 const mobile = process.argv[4] === 'mobile';
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true });
 const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 } });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push('console: ' + m.text()); });
+// failed requests are reported with their URL; built-in voice packs are optional (not in the repo), so their 404s are fine
+page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/data/audio/p/')) errors.push(`http ${r.status()}: ${r.url()}`); });
 const shot = async (name) => { await page.waitForTimeout(400); await page.screenshot({ path: `${out}/${mobile ? 'm-' : ''}${name}.png`, fullPage: false }); };
 const go = async (p) => { await page.goto(base + p, { waitUntil: 'networkidle' }); await page.waitForTimeout(500); };
 
@@ -37,3 +39,4 @@ for (const [p, n] of [['/vocab', '08-vocab'], ['/vocab/v5-0002', '09-vocab-detai
 await page.keyboard.press('Control+k'); await page.keyboard.type('tenki'); await page.waitForTimeout(300); await shot('18-search');
 console.log(JSON.stringify({ errors: [...new Set(errors)].slice(0, 30) }, null, 1));
 await browser.close();
+if (errors.length) process.exitCode = 1;

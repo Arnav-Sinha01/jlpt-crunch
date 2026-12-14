@@ -46,7 +46,7 @@ async function fakeGitHub(route) {
 }
 
 // ---------------------------------------------------------------- devices
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true });
 const errors = [];
 async function device(name, opts) {
   const ctx = await browser.newContext(opts);

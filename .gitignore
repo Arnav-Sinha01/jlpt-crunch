@@ -7,3 +7,5 @@ coverage
 pipeline/.venv
 # built-in voice packs (~120 MB, rebuilt by npm run build-audio from pipeline/.cache/clips)
 public/data/audio/p
+*.tsbuildinfo
+shots/

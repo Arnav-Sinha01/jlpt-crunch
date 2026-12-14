@@ -4,7 +4,7 @@
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:4173';
 const out = process.argv[3] ?? '.';
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true });
 const page = await (await browser.newContext({ viewport: { width: 1360, height: 900 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

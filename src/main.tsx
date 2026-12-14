@@ -1,4 +1,4 @@
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, useEffect, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
@@ -9,32 +9,6 @@ import { useSettings } from './lib/settings';
 import { useActivityTimer } from './lib/activity';
 import { useKnownSync } from './lib/known';
 import { TodayPage } from './features/today/TodayPage';
-import { ReviewPage } from './features/review/ReviewPage';
-import { LearnPage } from './features/learn/LearnPage';
-import { SweepPage } from './features/sweep/SweepPage';
-import { KanaPage } from './features/kana/KanaPage';
-import { VocabDetail, VocabList } from './features/vocab/VocabPages';
-import { KanjiDetail, KanjiList } from './features/kanji/KanjiPages';
-import { NotesPage } from './features/notes/NotesPage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { StatsPage } from './features/stats/StatsPage';
-import { GuidePage } from './features/guide/GuidePage';
-import { PracticeHome } from './features/practice/PracticeHome';
-import { ConjugationDrill } from './features/practice/Conjugation';
-import { VocabMondai } from './features/practice/VocabMondai';
-import { ReadingHome, ReadingPassage } from './features/reading/ReadingPages';
-import { MistakesPage, PairDrill } from './features/mistakes/MistakesPage';
-import { AnatomyHome, AnatomyLessonPage } from './features/anatomy/AnatomyPages';
-import { GrammarDetail, GrammarHome, GrammarPracticePage } from './features/grammar/GrammarPages';
-
-import { StudyHome } from './features/study/StudyHome';
-import { ListeningHome, ListeningItemPage, ListeningPlay } from './features/listening/ListeningPages';
-import { BunshoHome, BunshoPassage } from './features/grammar/BunshoPages';
-import { MockHome, MockReport, MockRun } from './features/mock/MockPages';
-import { CheatSheetPage } from './features/cheatsheets/CheatSheetPage';
-import { TrophiesPage } from './game/GameUi';
-import { CourseHome, CourseUnitPage } from './features/course/CoursePages';
-import { QuizHome, QuizPlay } from './features/quiz/QuizPages';
 import { installTracking } from './sync/track';
 import { startSync } from './sync/engine';
 
@@ -44,53 +18,56 @@ navigator.storage?.persisted?.().then((p) => (p ? true : navigator.storage.persi
 installTracking();
 startSync();
 
+/** Route-level code splitting: each page is its own chunk, fetched on first visit (and precached by the service worker). */
+const page = <M,>(load: () => Promise<M>, pick: (m: M) => ComponentType) => async () => ({ Component: pick(await load()) });
+
 const router = createBrowserRouter([
   {
     path: '/',
     element: <Layout />,
     children: [
       { index: true, element: <TodayPage /> },
-      { path: 'review', element: <ReviewPage /> },
-      { path: 'learn', element: <LearnPage /> },
-      { path: 'study', element: <StudyHome /> },
-      { path: 'sweep', element: <SweepPage /> },
-      { path: 'kana', element: <KanaPage /> },
-      { path: 'vocab', element: <VocabList /> },
-      { path: 'vocab/:id', element: <VocabDetail /> },
-      { path: 'kanji', element: <KanjiList /> },
-      { path: 'kanji/:ch', element: <KanjiDetail /> },
-      { path: 'grammar', element: <GrammarHome /> },
-      { path: 'grammar/practice', element: <GrammarPracticePage /> },
-      { path: 'grammar/:id', element: <GrammarDetail /> },
-      { path: 'anatomy', element: <AnatomyHome /> },
-      { path: 'anatomy/:id', element: <AnatomyLessonPage /> },
-      { path: 'practice', element: <PracticeHome /> },
-      { path: 'practice/conjugation', element: <ConjugationDrill /> },
-      { path: 'practice/vocab', element: <VocabMondai /> },
-      { path: 'practice/listening', element: <ListeningHome /> },
-      { path: 'practice/listening/play', element: <ListeningPlay /> },
-      { path: 'practice/listening/:id', element: <ListeningItemPage /> },
-      { path: 'practice/mock', element: <MockHome /> },
-      { path: 'practice/mock/run', element: <MockRun /> },
-      { path: 'practice/mock/report', element: <MockReport /> },
-      { path: 'practice/bunsho', element: <BunshoHome /> },
-      { path: 'practice/bunsho/:id', element: <BunshoPassage /> },
-      { path: 'practice/reading', element: <ReadingHome /> },
-      { path: 'practice/reading/:id', element: <ReadingPassage /> },
-      { path: 'mistakes', element: <MistakesPage /> },
-      { path: 'mistakes/drill', element: <PairDrill /> },
+      { path: 'review', lazy: page(() => import('./features/review/ReviewPage'), (m) => m.ReviewPage) },
+      { path: 'learn', lazy: page(() => import('./features/learn/LearnPage'), (m) => m.LearnPage) },
+      { path: 'study', lazy: page(() => import('./features/study/StudyHome'), (m) => m.StudyHome) },
+      { path: 'sweep', lazy: page(() => import('./features/sweep/SweepPage'), (m) => m.SweepPage) },
+      { path: 'kana', lazy: page(() => import('./features/kana/KanaPage'), (m) => m.KanaPage) },
+      { path: 'vocab', lazy: page(() => import('./features/vocab/VocabPages'), (m) => m.VocabList) },
+      { path: 'vocab/:id', lazy: page(() => import('./features/vocab/VocabPages'), (m) => m.VocabDetail) },
+      { path: 'kanji', lazy: page(() => import('./features/kanji/KanjiPages'), (m) => m.KanjiList) },
+      { path: 'kanji/:ch', lazy: page(() => import('./features/kanji/KanjiPages'), (m) => m.KanjiDetail) },
+      { path: 'grammar', lazy: page(() => import('./features/grammar/GrammarPages'), (m) => m.GrammarHome) },
+      { path: 'grammar/practice', lazy: page(() => import('./features/grammar/GrammarPages'), (m) => m.GrammarPracticePage) },
+      { path: 'grammar/:id', lazy: page(() => import('./features/grammar/GrammarPages'), (m) => m.GrammarDetail) },
+      { path: 'anatomy', lazy: page(() => import('./features/anatomy/AnatomyPages'), (m) => m.AnatomyHome) },
+      { path: 'anatomy/:id', lazy: page(() => import('./features/anatomy/AnatomyPages'), (m) => m.AnatomyLessonPage) },
+      { path: 'practice', lazy: page(() => import('./features/practice/PracticeHome'), (m) => m.PracticeHome) },
+      { path: 'practice/conjugation', lazy: page(() => import('./features/practice/Conjugation'), (m) => m.ConjugationDrill) },
+      { path: 'practice/vocab', lazy: page(() => import('./features/practice/VocabMondai'), (m) => m.VocabMondai) },
+      { path: 'practice/listening', lazy: page(() => import('./features/listening/ListeningPages'), (m) => m.ListeningHome) },
+      { path: 'practice/listening/play', lazy: page(() => import('./features/listening/ListeningPages'), (m) => m.ListeningPlay) },
+      { path: 'practice/listening/:id', lazy: page(() => import('./features/listening/ListeningPages'), (m) => m.ListeningItemPage) },
+      { path: 'practice/mock', lazy: page(() => import('./features/mock/MockPages'), (m) => m.MockHome) },
+      { path: 'practice/mock/run', lazy: page(() => import('./features/mock/MockPages'), (m) => m.MockRun) },
+      { path: 'practice/mock/report', lazy: page(() => import('./features/mock/MockPages'), (m) => m.MockReport) },
+      { path: 'practice/bunsho', lazy: page(() => import('./features/grammar/BunshoPages'), (m) => m.BunshoHome) },
+      { path: 'practice/bunsho/:id', lazy: page(() => import('./features/grammar/BunshoPages'), (m) => m.BunshoPassage) },
+      { path: 'practice/reading', lazy: page(() => import('./features/reading/ReadingPages'), (m) => m.ReadingHome) },
+      { path: 'practice/reading/:id', lazy: page(() => import('./features/reading/ReadingPages'), (m) => m.ReadingPassage) },
+      { path: 'mistakes', lazy: page(() => import('./features/mistakes/MistakesPage'), (m) => m.MistakesPage) },
+      { path: 'mistakes/drill', lazy: page(() => import('./features/mistakes/MistakesPage'), (m) => m.PairDrill) },
       { path: 'practice/*', element: <Navigate to="/practice" replace /> },
-      { path: 'cheatsheets', element: <CheatSheetPage /> },
-      { path: 'cheatsheets/:l', element: <CheatSheetPage /> },
-      { path: 'notes', element: <NotesPage /> },
-      { path: 'stats', element: <StatsPage /> },
-      { path: 'trophies', element: <TrophiesPage /> },
-      { path: 'course', element: <CourseHome /> },
-      { path: 'course/:id', element: <CourseUnitPage /> },
-      { path: 'quiz', element: <QuizHome /> },
-      { path: 'quiz/play', element: <QuizPlay /> },
-      { path: 'guide', element: <GuidePage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      { path: 'cheatsheets', lazy: page(() => import('./features/cheatsheets/CheatSheetPage'), (m) => m.CheatSheetPage) },
+      { path: 'cheatsheets/:l', lazy: page(() => import('./features/cheatsheets/CheatSheetPage'), (m) => m.CheatSheetPage) },
+      { path: 'notes', lazy: page(() => import('./features/notes/NotesPage'), (m) => m.NotesPage) },
+      { path: 'stats', lazy: page(() => import('./features/stats/StatsPage'), (m) => m.StatsPage) },
+      { path: 'trophies', lazy: page(() => import('./game/GameUi'), (m) => m.TrophiesPage) },
+      { path: 'course', lazy: page(() => import('./features/course/CoursePages'), (m) => m.CourseHome) },
+      { path: 'course/:id', lazy: page(() => import('./features/course/CoursePages'), (m) => m.CourseUnitPage) },
+      { path: 'quiz', lazy: page(() => import('./features/quiz/QuizPages'), (m) => m.QuizHome) },
+      { path: 'quiz/play', lazy: page(() => import('./features/quiz/QuizPages'), (m) => m.QuizPlay) },
+      { path: 'guide', lazy: page(() => import('./features/guide/GuidePage'), (m) => m.GuidePage) },
+      { path: 'settings', lazy: page(() => import('./features/settings/SettingsPage'), (m) => m.SettingsPage) },
     ],
   },
 ], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });

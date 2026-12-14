@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:4173';
 const out = process.argv[3] ?? '.';
 const mobile = process.argv[4] === 'mobile';
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 } });
 await ctx.addInitScript(() => {
   // a speech engine with English voices only
