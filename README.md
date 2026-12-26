@@ -52,7 +52,7 @@ gzipped, base64-encoded and split into parts of at most 800 kB, because GitHub c
 Each page is lazy-loaded with React Router, so the biggest JavaScript chunk is about 210 kB. Audio is packed into a
 few files and fetched by byte range the first time it's needed.
 
-On every push, CI runs `tsc --strict`, 148 Vitest tests (scheduler, sync merge, conjugation, curriculum, audio index
+On every push, CI runs `tsc --strict`, 153 Vitest tests (scheduler, sync merge, conjugation, curriculum, audio index
 and content checks), a production build, and a Playwright smoke test that clicks through the built app in headless
 Chrome and fails on any console error or failed request. Pushes to `main` then deploy to GitHub Pages.
 
@@ -74,7 +74,7 @@ pipeline/ (Node, tsx)                      src/ (React 18 + TypeScript, Vite)
 ```bash
 npm install
 npm run dev                 # http://localhost:5173
-npm test                    # 148 unit tests
+npm test                    # 153 unit tests
 npx tsc -b                  # strict typecheck
 npm run build && npm run preview
 node tests/e2e/smoke.mjs http://localhost:4173 ./shots   # headless browser smoke test (Edge by default; E2E_CHANNEL=chrome)

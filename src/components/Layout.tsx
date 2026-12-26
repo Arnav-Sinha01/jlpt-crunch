@@ -97,7 +97,7 @@ export function Layout() {
       <nav className="sticky top-0 hidden h-dvh w-60 shrink-0 print:!hidden flex-col gap-1 overflow-y-auto border-r border-line bg-panel p-3 md:flex scrollbar-thin">
         <div className="mb-3 flex items-center gap-2 px-2">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} className="h-8 w-8" alt="" />
-          <div><div className="font-bold leading-tight">JLPT Crunch</div><div className="text-xs text-muted">{left >= 0 ? `${left} days to the exam` : 'exam passed'}</div></div>
+          <div><div className="font-bold leading-tight">JLPT Crunch</div><div className="text-xs text-muted">{left >= 0 ? `${left} days to the exam` : 'exam date is over'}</div></div>
         </div>
         <GameSidebar />
         {NAV_GROUPS.map((g, i) => (

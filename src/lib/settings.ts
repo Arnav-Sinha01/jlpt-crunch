@@ -25,9 +25,27 @@ export interface Settings {
   gameFx: boolean; // confetti and animations, per device
 }
 
+const firstSunday = (year: number, month: number) => {
+  const d = new Date(year, month, 1);
+  d.setDate(1 + ((7 - d.getDay()) % 7));
+  return d;
+};
+
+// The next JLPT sitting (first Sunday of July or December, today included), so a new visitor never lands on an exam
+// that is already over. New items stop three days before it.
+export function nextSitting(now = new Date()): { examDate: string; newCutoff: string } {
+  const y = now.getFullYear();
+  const today = new Date(y, now.getMonth(), now.getDate());
+  const exam = [firstSunday(y, 6), firstSunday(y, 11), firstSunday(y + 1, 6)].find((d) => d >= today)!;
+  const cutoff = new Date(exam.getFullYear(), exam.getMonth(), exam.getDate() - 3);
+  return { examDate: isoDay(exam), newCutoff: isoDay(cutoff) };
+}
+
+const isoDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export const DEFAULT_SETTINGS: Settings = {
-  examDate: '2026-12-06',
-  newCutoff: '2026-12-03',
+  ...nextSitting(),
   dailyMinutes: 360,
   typeReadings: true,
   furigana: 'smart',
